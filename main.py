@@ -53,7 +53,7 @@ IA_MODEL = os.getenv("IA_MODEL", "google/gemma-4-31b-it:free")
 # Lista de modelos alternativos (gratuitos) usados quando o modelo principal falha/está limitado
 IA_MODEL_FALLBACKS = [m.strip() for m in os.getenv(
     "IA_MODEL_FALLBACKS",
-    "prime-intellect/intellect-4:free,~recursive/flint-latest:free,recursive/flint-v1.1:free,scaledown/toolcall:free,liquid/lfm-3-1.7b:free,particle-ai/particle-1:free,nvidia/nemotron-3.5-super-vl:free,~z-ai/glm-latest:free,z-ai/glm-5.3:free,nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,meta/muse-ember-1.1,deepseek/deepseek-v4.1-flash-1214,xiaomi/mimo-v2.6-flash",
+    "openrouter/free,prime-intellect/intellect-4:free,~recursive/flint-latest:free,recursive/flint-v1.1:free,scaledown/toolcall:free,liquid/lfm-3-1.7b:free,particle-ai/particle-1:free,nvidia/nemotron-3.5-super-vl:free,~z-ai/glm-latest:free,z-ai/glm-5.3:free,nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,meta/muse-ember-1.1,deepseek/deepseek-v4.1-flash-1214,xiaomi/mimo-v2.6-flash",
 ).split(",") if m.strip()]
 IA_VISION_MODEL = os.getenv("IA_VISION_MODEL", "particle-ai/particle-1:free")
 IA_VISION_FALLBACKS = [m.strip() for m in os.getenv(
