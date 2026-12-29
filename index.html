@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aura IA - MAX JARVIS Edition</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --blue: #00aaff;
+    --cyan: #00eaff;
+    --purple: #785cff;
+    --background: #020b20;
+    --text: #e7f2ff;
+    --warning: #ff6b6b;
+    --success: #00e9a1;
+}
+
+body {
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 35%, #063b78 0%, transparent 42%),
+        radial-gradient(ellipse at 90% 90%, #06346c 0%, transparent 35%),
+        var(--background);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* ==================== FUNDO ANIMADO ==================== */
+
+.background {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        linear-gradient(120deg, transparent, rgba(0,130,255,.06)),
+        radial-gradient(circle at 70% 25%, rgba(0,120,255,.12), transparent 35%);
+}
+
+.background::before,
+.background::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 50%;
+    left: 0;
+    border: 2px solid rgba(0,150,255,.15);
+    border-radius: 50%;
+    transform: rotate(-12deg);
+}
+
+.background::before { top: 30%; }
+.background::after { top: 60%; }
+
+/* ==================== IDENTIDADE AURA IA ==================== */
+
+.brand {
+    position: fixed;
+    top: 42px;
+    left: 75px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.brand-icon {
+    font-size: 65px;
+    color: var(--cyan);
+    text-shadow: 0 0 25px var(--blue);
+}
+
+.brand h1 {
+    font-size: 29px;
+    font-weight: 500;
+}
+
+.status {
+    color: var(--success);
+    font-size: 16px;
+    margin-top: 8px;
+}
+
+/* Status da conexão com backend MAX */
+.connection-status {
+    position: fixed;
+    top: 42px;
+    right: 75px;
+    padding: 4px 12px;
+    background: rgba(0, 0, 0, .3);
+    border: 1px solid var(--cyan);
+    border-radius: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.connection-status.online { color: var(--success); border-color: var(--success); }
+.connection-status.offline { color: var(--warning); border-color: var(--warning); }
+
+/* Indicador de escuta de voz */
+.voice-indicator {
+    position: fixed;
+    top: 42px;
+    right: 200px;
+    width: 12px;
+    height: 12px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse-voice 2s infinite;
+    box-shadow: 0 0 8px var(--cyan);
+}
+
+@keyframes pulse-voice {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .5; transform: scale(1.5); }
+}
+
+/* ==================== MENU LATERAL ==================== */
+
+.sidebar {
+    position: fixed;
+    z-index: 20;
+    left: -265px;
+    top: 0;
+    width: 270px;
+    height: 100%;
+    padding: 170px 25px 30px;
+    background: rgba(2, 12, 34, .96);
+    border-right: 1px solid var(--cyan);
+    box-shadow: 0 0 25px rgba(0,170,255,.25);
+    transition: left .35s ease;
+    border-top: 1px solid rgba(0,255,255,.1);
+}
+
+.sidebar.open,
+.sidebar:hover {
+    left: 0;
+}
+
+.sidebar-trigger {
+    position: fixed;
+    z-index: 21;
+    top: 39%;
+    left: 0;
+    width: 45px;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 30px;
+    border: 1px solid var(--cyan);
+    border-left: 0;
+    border-radius: 0 40px 40px 0;
+    background: rgba(0, 60, 130, .8);
+    cursor: pointer;
+    transition: .3s;
+}
+
+.sidebar-trigger:hover {
+    box-shadow: 0 0 20px var(--cyan);
+}
+
+/* Área clicável para abrir sidebar */
+.sidebar-area {
+    position: fixed;
+    z-index: 22;
+    top: 0;
+    left: -10px;
+    width: 20px;
+    height: 100%;
+    cursor: pointer;
+}
+
+/* Texto "MAX" nos controles */
+.control-max {
+    background: rgba(0, 200, 255, .2) !important;
+    border-color: #00aaff !important;
+}
+
+.control-max:hover {
+    box-shadow: 0 0 20px #00aaff !important;
+    background: rgba(0, 100, 255, .3) !important;
+}
+
+/* ==================== HOLOGRAMA ==================== */
+
+.orb-area {
+    position: absolute;
+    top: 4%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 450px;
+    height: 430px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.orb {
+    position: relative;
+    width: 310px;
+    height: 310px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 35% 30%,
+        #8aeaff 0%, #0876e9 18%,
+        #031a55 55%, #020b20 75%);
+    border: 3px solid #00cfff;
+    box-shadow:
+        0 0 20px #00bfff,
+        0 0 55px #006dff,
+        inset 0 0 35px #008cff;
+    animation: pulse 4s infinite alternate;
+}
+
+.orb::before,
+.orb::after {
+    content: "";
+    position: absolute;
+    inset: -35px;
+    border: 2px solid rgba(0,200,255,.8);
+    border-radius: 50%;
+    transform: rotateX(65deg);
+    box-shadow: 0 0 15px var(--blue);
+}
+
+.orb::after {
+    transform: rotateY(65deg);
+    border-color: rgba(120,80,255,.8);
+}
+
+.orb-core {
+    position: absolute;
+    inset: 35px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #008dff33, transparent);
+    box-shadow: inset 0 0 40px #00aaff;
+}
+
+.orbit {
+    position: absolute;
+    width: 440px;
+    height: 130px;
+    border: 3px solid var(--cyan);
+    border-radius: 50%;
+    transform: rotate(-12deg);
+    box-shadow: 0 0 15px var(--blue);
+    animation: orbit 9s linear infinite;
+}
+
+.orbit.two {
+    transform: rotate(35deg);
+    width: 400px;
+    height: 110px;
+    border-color: #765cff;
+    animation-direction: reverse;
+}
+
+@keyframes pulse {
+    from { filter: brightness(.85); }
+    to { filter: brightness(1.35); }
+}
+
+@keyframes orbit {
+    to { rotate: 360deg; }
+}
+
+/* ==================== OPÇÕES FLUTUANTES ==================== */
+
+.actions {
+    position: absolute;
+    top: 54%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1000px, 90%);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 35px;
+}
+
+.action {
+    text-align: center;
+    padding: 15px 5px;
+    cursor: pointer;
+    transition: .3s;
+    color: white;
+}
+
+.action:hover {
+    transform: translateY(-8px);
+    color: var(--cyan);
+    text-shadow: 0 0 15px var(--blue);
+}
+
+.action-icon {
+    display: block;
+    font-size: 40px;
+    margin-bottom: 15px;
+    color: var(--cyan);
+    filter: drop-shadow(0 0 8px var(--blue));
+}
+
+.action span:last-child {
+    font-size: 21px;
+    line-height: 1.5;
+}
+
+/* ==================== CONTROLES SUPERIORES ==================== */
+
+.top-controls {
+    position: absolute;
+    top: 25px;
+    right: 35px;
+    display: flex;
+    gap: 18px;
+}
+
+.control {
+    width: 55px;
+    height: 55px;
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    background: #03132e;
+    color: white;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.control:hover {
+    box-shadow: 0 0 15px var(--cyan);
+}
+
+/* Botão específico de conexão MAX */
+.control-max {
+    width: 55px;
+    height: 55px;
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    background: #03132e;
+    color: var(--cyan);
+    font-size: 25px;
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--blue);
+}
+
+.control-max:hover {
+    background: #00aaff;
+    color: #020b20;
+    box-shadow: 0 0 20px #00ffff;
+}
+
+/* ==================== CAMPO DE MENSAGEM ==================== */
+
+.chat-bar {
+    position: absolute;
+    bottom: 5%;
+    left: 19%;
+    width: 75%;
+    height: 105px;
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    border: 2px solid var(--cyan);
+    border-radius: 35px;
+    background: rgba(1, 14, 40, .9);
+    box-shadow: 0 0 20px rgba(0,160,255,.5);
+}
+
+.mic {
+    width: 75px;
+    height: 75px;
+    flex-shrink: 0;
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    background: #041b42;
+    color: white;
+    font-size: 30px;
+    cursor: pointer;
+}
+
+.chat-bar input {
+    flex: 1;
+    min-width: 0;
+    height: 65px;
+    padding: 0 30px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: white;
+    font-size: 22px;
+}
+
+.chat-bar input::placeholder {
+    color: #8ba5d2;
+}
+
+.send {
+    width: 75px;
+    height: 75px;
+    flex-shrink: 0;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    background: #0089ed;
+    color: white;
+    font-size: 30px;
+    cursor: pointer;
+    box-shadow: 0 0 15px var(--blue);
+}
+
+.send:hover {
+    background: #00bfff;
+}
+
+/* ==================== RESPOSTAS / MENSAGENS ==================== */
+
+.messages {
+    position: absolute;
+    left: 23%;
+    bottom: 19%;
+    width: 65%;
+    max-height: 200px;
+    overflow-y: auto;
+    text-align: left;
+    padding-right: 10px;
+}
+
+.message {
+    display: block;
+    padding: 12px 20px;
+    margin: 6px 0;
+    border-radius: 15px;
+    background: rgba(0,100,200,.25);
+    border: 1px solid #087dca;
+    font-size: 14px;
+    line-height: 1.4;
+    animation: message-in .3s ease-out;
+}
+
+@keyframes message-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Message from user (direita) vs MAX/IA (esquerda) */
+.message.user {
+    background: rgba(0,150,255,.3);
+    border-color: #00aaff;
+    margin-left: auto;
+    max-width: 70%;
+}
+
+.message.ia {
+    background: rgba(0,80,150,.3);
+    border-color: #0055aa;
+    margin-right: auto;
+    max-width: 70%;
+}
+
+/* Mensagem do sistema */
+.message.system {
+    background: rgba(255,107,107,.2);
+    border-color: var(--warning);
+    color: var(--warning);
+    font-style: italic;
+    margin: 10px auto;
+    max-width: 90%;
+}
+
+/* ==================== RESPONSIVIDADE ==================== */
+
+@media(max-width: 800px) {
+    .orb-area {
+        top: 12%;
+        transform: translateX(-50%) scale(.7);
+    }
+
+    .actions {
+        top: 53%;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .action span:last-child {
+        font-size: 16px;
+    }
+
+    .chat-bar {
+        left: 5%;
+        width: 90%;
+        height: 80px;
+        bottom: 4%;
+    }
+
+    .chat-bar input {
+        font-size: 15px;
+        padding: 0 12px;
+    }
+
+    .mic, .send {
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+    }
+
+    .brand {
+        top: 20px;
+        left: 55px;
+    }
+
+    .brand-icon {
+        font-size: 40px;
+    }
+
+    .brand h1 {
+        font-size: 20px;
+    }
+
+    .top-controls {
+        top: 15px;
+        right: 12px;
+        gap: 8px;
+    }
+
+    .control {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+    }
+}
+
+/* ==================== ANIMAÇÕES DO SIDEBAR ==================== */
+
+</style>
+</head>
+
+<body>
+
+<div class="background"></div>
+
+<!-- IDENTIDADE AURA IA -->
+<header class="brand">
+    <div class="brand-icon">✧</div>
+    <div>
+        <h1>Aura IA</h1>
+        <div class="status">● Online</div>
+    </div>
+</header>
+
+<!-- Indicadores -->
+<div class="connection-status online" id="connectionStatus">Conectado ao MAX</div>
+<div class="voice-indicator" id="voiceIndicator"></div>
+
+<!-- ÁREA PARA ABRIR MENU COM MOUSE -->
+<div class="sidebar-area" id="sidebarArea"></div>
+
+<!-- MENU LATERAL -->
+<nav class="sidebar" id="sidebar">
+
+    <div class="menu-item active">
+        <span class="menu-icon">⌂</span> Início
+    </div>
+
+    <div class="menu-item">
+        <span class="menu-icon">◷</span> Histórico
+    </div>
+
+    <div class="menu-item">
+        <span class="menu-icon">☆</span> Favoritos
+    </div>
+
+    <div class="menu-item">
+        <span class="menu-icon">⚙</span> Configurações
+    </div>
+
+    <div class="menu-item">
+        <span class="menu-icon">?</span> Ajuda
+    </div>
+
+    <div class="menu-item" id="advanced">
+        Modo Avançado
+        <input type="checkbox" checked>
+    </div>
+
+</nav>
+
+<!-- Trigger do sidebar -->
+<button class="sidebar-trigger" id="menuTrigger" aria-label="Abrir menu">›</button>
+
+<!-- Área clicável -->
+<div class="sidebar-area" style="left: auto; right: 0; width: 10px; height: 100%; cursor: pointer;"></div>
+
+<!-- CONTROLES -->
+<div class="top-controls">
+    <button class="control control-max" id="connectMaxBtn" aria-label="Conectar MAX">MAX</button>
+    <button class="control" id="themeBtn">☼</button>
+    <button class="control" id="fullscreenBtn">⛶</button>
+</div>
+
+<!-- HOLOGRAMA -->
+<div class="orb-area">
+    <div class="orbit"></div>
+    <div class="orbit two"></div>
+    <div class="orb">
+        <div class="orb-core"></div>
+    </div>
+</div>
+
+<!-- OPÇÕES FLUTUANTES -->
+<section class="actions">
+
+    <div class="action" data-action="🔍 Explorar ideias">
+        <span class="action-icon">♧</span>
+        <span>Explorar<br>ideias</span>
+    </div>
+
+    <div class="action" data-action="❓ Resolver dúvidas">
+        <span class="action-icon">▤</span>
+        <span>Resolver<br>dúvidas</span>
+    </div>
+
+    <div class="action" data-action="✨ Criar algo">
+        <span class="action-icon">⚒</span>
+        <span>Criar algo</span>
+    </div>
+
+    <div class="action" data-action="📋 Planejar">
+        <span class="action-icon">▦</span>
+        <span>Planejar</span>
+    </div>
+
+</section>
+
+<!-- MENSAGENS -->
+<div class="messages" id="messages"></div>
+
+<!-- CAMPO DE CHAT -->
+<form class="chat-bar" id="chatForm">
+
+    <button type="button" class="mic" id="micBtn"
+        aria-label="Entrada por voz">◖</button>
+
+    <input
+        type="text"
+        id="messageInput"
+        placeholder="Digite sua mensagem... ou diga 'Ei MAX'..."
+        autocomplete="off"
+    >
+
+    <button type="submit" class="send"
+        aria-label="Enviar mensagem">➤</button>
+
+</form>
+
+<script>
+/* ==================== INICIALIZAÇÃO ==================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Inicializar conexão
+    initConnection();
+    
+    // Verificar status do backend
+    checkBackendStatus();
+    
+    // Inicializar voz após carregamento
+    setTimeout(initVoice, 500);
+});
+
+/* ==================== STATUS DA CONEXÃO ==================== */
+
+function initConnection() {
+    // Verificar se o backend MAX está disponível
+    const healthCheck = async () => {
+        try {
+            const resp = await fetch('https://max-assistente.onrender.com/health', {
+                method: 'GET',
+                timeout: 5000
+            });
+            
+            if (resp.ok) {
+                updateConnectionStatus('online');
+                addMessage('sistema', '✅ Conectado ao MAX JARVIS Edition');
+            } else {
+                updateConnectionStatus('offline');
+                addMessage('sistema', '⚠️ Backend respondendo, mas com erro');
+            }
+        } catch (error) {
+            updateConnectionStatus('offline');
+            addMessage('sistema', '❌ Sem conexão com o backend MAX');
+            console.log('Backend não disponível:', error.message);
+        }
+    };
+    
+    // Verificar a cada 30 segundos
+    healthCheck();
+    setInterval(healthCheck, 30000);
+}
+
+/* ==================== ATUALIZAR STATUS ==================== */
+
+function updateConnectionStatus(status) {
+    const statusEl = document.getElementById('connectionStatus');
+    const voiceEl = document.getElementById('voiceIndicator');
+    
+    statusEl.className = `connection-status ${status}`;
+    statusEl.textContent = status === 'online' 
+        ? 'Conectado ao MAX' 
+        : 'Desconectado - Modo local';
+    
+    // Indicador de voz
+    if (voiceEl) {
+        voiceEl.className = 'voice-indicator';
+        if (status === 'online') {
+            voiceEl.style.display = 'block';
+        } else {
+            voiceEl.style.display = 'none';
+        }
+    }
+    
+    // Mudar cor do holograma baseado na conexão
+    const orb = document.querySelector('.orb');
+    if (orb) {
+        if (status === 'online') {
+            orb.style.boxShadow = '0 0 20px #00bfff, 0 0 55px #006dff, inset 0 0 35px #008cff';
+        } else {
+            orb.style.boxShadow = '0 0 10px #555, 0 0 20px #222, inset 0 0 10px #222';
+        }
+    }
+}
+
+/* ==================== VERIFICAR BACKEND ==================== */
+
+function checkBackendStatus() {
+    const statusEl = document.getElementById('connectionStatus');
+    
+    fetch('https://max-assistente.onrender.com/health', {
+        method: 'GET',
+        timeout: 3000
+    })
+    .then(resp => {
+        if (resp.ok) {
+            updateConnectionStatus('online');
+        }
+    })
+    .catch(() => {
+        updateConnectionStatus('offline');
+    });
+    
+    // Agendar próximo check
+    setTimeout(checkBackendStatus, 15000);
+}
+
+/* ==================== MENU LATERAL ==================== */
+
+const sidebar = document.getElementById("sidebar");
+const trigger = document.getElementById("menuTrigger");
+const sidebarArea = document.getElementById("sidebarArea");
+
+// Abrir/fechar menu com botão
+trigger.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+});
+
+// Abrir menu quando mouse passa na lateral esquerda
+document.addEventListener('mousemove', (event) => {
+    if (event.clientX < 12) {
+        sidebar.classList.add('open');
+    }
+});
+
+// Fechar menu quando o mouse sair da sidebar
+sidebar.addEventListener('mouseleave', () => {
+    setTimeout(() => {
+        // Verificar se o mouse não está mais sobre a sidebar
+        const rect = sidebar.getBoundingClientRect();
+        // Usar a última posição conhecida via document.elementFromPoint
+        // Se não há elemento na posição do mouse, fechar o menu
+        const mouseX = window.lastMouseX || null;
+        const mouseY = window.lastMouseY || null;
+        
+        // Se não temos posição, não sabemos - manter aberto por segurança
+        if (mouseX === null || mouseY === null) {
+            sidebar.classList.remove('open');
+            return;
+        }
+        
+        // Verificar se o mouse ainda está na sidebar
+        if (mouseX >= rect.left && mouseX <= rect.right && mouseY >= rect.top && mouseY <= rect.bottom) {
+            // O mouse ainda está na sidebar, manter aberto
+            return;
+        }
+        
+        // O mouse saiu da sidebar, fechar
+        sidebar.classList.remove('open');
+    }, 300);
+});
+
+// Armazenar a última posição do mouse globalmente
+document.addEventListener('mousemove', (e) => {
+    window.lastMouseX = e.clientX;
+    window.lastMouseY = e.clientY;
+});
+
+// Manter menu aberto quando estiver dentro da área
+sidebar.addEventListener('mouseenter', () => {
+    clearTimeout(window._sidebarLeaveTimeout);
+});
+
+/* ==================== ABRIR POR COMANDO DE VOZ ==================== */
+
+const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+let recognition;
+let voiceInitialized = false;
+let lastCommandTime = 0;
+
+/* Inicializar reconhecimento de voz após interação do usuário */
+function initVoice() {
+    if (!SpeechRecognition) {
+        addMessage('sistema', '⚠️ Seu navegador não suporta reconhecimento de voz.');
+        return;
+    }
+    
+    recognition = new SpeechRecognition();
+    recognition.lang = "pt-BR";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    voiceInitialized = true;
+    
+    // Comandos de voz
+    recognition.onresult = (event) => {
+        const speech = event.results[0][0].transcript.toLowerCase().trim();
+        const now = Date.now();
+        
+        // Evitar comandos muito seguidos
+        if (now - lastCommandTime < 1000) return;
+        lastCommandTime = now;
+        
+        console.log('Voz detectada:', speech);
+        
+        // Comando: abrir menu
+        if (speech.includes('abrir menu') || speech.includes('abrir sidebar') || speech.includes('ei MAX') || speech.includes('ola MAX')) {
+            sidebar.classList.add('open');
+            addMessage('sistema', '✅ Menu aberto via comando de voz');
+            speak('Menu aberto, master.');
+        }
+        // Comando: fechar menu
+        else if (speech.includes('fechar menu') || speech.includes('fechar sidebar')) {
+            sidebar.classList.remove('open');
+            addMessage('sistema', '✅ Menu fechado via comando de voz');
+        }
+        // Comando: maximizar interface
+        else if (speech.includes('maximizar') || speech.includes('tela cheia')) {
+            toggleFullscreen();
+        }
+        // Comando: mudar modelo de IA
+        else if (speech.includes('modo offline') || speech.includes('offline')) {
+            toggleModoIA();
+        }
+        // Outro: colocar texto no input
+        else if (speech.length > 2) {
+            document.getElementById('messageInput').value = speech;
+            document.getElementById('messageInput').focus();
+            addMessage('sistema', '📝 Texto inserido: ' + speech);
+        }
+    };
+
+    recognition.onerror = (event) => {
+        console.log('Erro no reconhecimento:', event.error);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            addMessage('sistema', '⚠️ Microfone negado. Autorize o uso do microfone nas configurações do navegador.');
+        }
+    };
+
+    recognition.onend = () => {
+        // Reiniciar automaticamente apenas se estiver ativa (escuta contínua)
+        if (voiceListening) {
+            setTimeout(() => {
+                if (voiceListening && recognition) {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        // Já iniciado
+                    }
+                }
+            }, 500);
+        }
+    };
+}
+
+/* ==================== MICROFONE ==================== */
+
+// Variável para rastrear se a escuta está ativa
+let voiceListening = false;
+
+document.getElementById("micBtn").addEventListener('click', () => {
+    if (!voiceInitialized) {
+        // Tentar inicializar se ainda não foi
+        initVoice();
+        if (!voiceInitialized) {
+            alert('Seu navegador não oferece reconhecimento de voz.');
+            return;
+        }
+    }
+    
+    if (!voiceListening) {
+        // Iniciar escuta
+        if (recognition) {
+            recognition.start();
+            voiceListening = true;
+            document.getElementById('micBtn').title = 'Parar ouvir';
+            document.getElementById('micBtn').style.color = '#ff6b6b';
+            addMessage('sistema', '🎤 Estou ouvindo... Diga "Ei MAX" ou seu comando.');
+        }
+    } else {
+        // Parar escuta
+        if (recognition) {
+            recognition.stop();
+            voiceListening = false;
+            document.getElementById('micBtn').title = 'Entrada por voz';
+            document.getElementById('micBtn').style.color = 'white';
+            addMessage('sistema', '🔇 Gravador desligado.');
+        }
+    }
+});
+
+/* Resetar estado ao parar */
+recognition.onaudiostart = () => {
+    // Manter cor vermelha enquanto está ouvindo
+};
+
+recognition.onstop = () => {
+    document.getElementById('micBtn').title = 'Entrada por voz';
+    document.getElementById('micBtn').style.color = 'white';
+    // Marcos para permitir novo start
+};
+
+/* ==================== CONEXÃO COM BACKEND MAX ==================== */
+
+const API_BASE = 'https://max-assistente.onrender.com';
+
+/* Obter token de autenticação do localStorage */
+function getAuthToken() {
+    // O backend MAX armazena o token em localStorage
+    // após o login. Tentamos ler várias chaves possíveis.
+    const possiveis = ['max_token', 'token', 'auth_token'];
+    for (let i = 0; i < possiveis.length; i++) {
+        const token = localStorage.getItem(possiveis[i]);
+        if (token) {
+            return token;
+        }
+    }
+    
+    // Se não encontrar, verificar se há uma chave global
+    if (typeof window !== 'undefined' && window.maxToken) {
+        return window.maxToken;
+    }
+    
+    return null;
+}
+
+/* Enviar mensagem para o backend MAX */
+async function sendToMaxBackend(message) {
+    try {
+        // Obter token de autenticação se disponível
+        const token = getAuthToken();
+        
+        const headers = {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        };
+        
+        // Adicionar Authorization header se tiver token
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        const resp = await fetch(`${API_BASE}/chat`, {
+            method: 'POST',
+            headers: headers,
+            body: new URLSearchParams({
+                mensagem: message
+            }),
+            timeout: 60000
+        });
+        
+        if (resp.ok) {
+            const data = await resp.json();
+            return data.resposta || 'Não obtive resposta. Tente novamente.';
+        } else {
+            // Tentar fallback local
+            return await fallbackAnalysis(message);
+        }
+    } catch (error) {
+        console.error('Erro ao conectar com MAX:', error.message);
+        return await fallbackAnalysis(message);
+    }
+}
+
+/* Análise local quando backend não disponível */
+function fallbackAnalysis(message) {
+    const lower = message.toLowerCase().trim();
+    
+    // Saudação
+    if (lower.includes('olá') || lower.includes('oi') || lower.includes('eai') || lower.includes('bom dia') || lower.includes('boa tarde') || lower.includes('boa noite')) {
+        return 'Olá! Tudo bem? Estou conectado como Aura IA, o assistente MAX JARVIS. Como posso ajudar você hoje?';
+    }
+    
+    // Como vai
+    if (lower.includes('como vai') || lower.includes('tudo bem') || lower.includes('como você faz')) {
+        return 'Estou funcionando perfeitamente! Como assistente MAX JARVIS, estou pronto para ajudar com o que precisar. Tenho acesso a 6 modelos gratuitos de IA e posso conversar, analisar arquivos, fazer buscas na web e muito mais!';
+    }
+    
+    // Gratidão
+    if (lower.includes('obrigado') || lower.includes('valeu') || lower.includes('agradeço')) {
+        return 'De nada! Estou aqui sempre que precisar. 😊 Qualquer outra coisa que eu possa ajudar?';
+    }
+    
+    // Horas
+    if (lower.includes('que horas') || lower.includes('horas agora')) {
+        const now = new Date();
+        return `São ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}.`;
+    }
+    
+    // Quem você é
+    if (lower.includes('quem é você') || lower.includes('qual seu nome') || lower.includes('sou o MAX')) {
+        return 'Sou a Aura IA, o assistente pessoal estilo JARVIS do MAX JARVIS Edition. Fui criado por pesquisadores da NVIDIA. Posso ajudar com uma ampla variedade de tarefas, desde responder perguntas e criativo até programação e muito mais.';
+    }
+    
+    // Despedida
+    if (lower.includes('tchau') || lower.includes('até mais') || lower.includes('até logo') || lower.includes('bye')) {
+        return 'Até logo! Tenha um ótimo dia. Quando precisar, estarei aqui. Aura IA, fora.';
+    }
+    
+    // Toggle modo offline/online
+    if (lower.includes('modo offline') || lower.includes('offline')) {
+        return 'Modo offline ativado. Vou continuar funcionando com minhas capacidades locais, mas algumas features online podem estar limitadas.';
+    }
+    
+    // Resposta padrão - mensagem que recebeu
+    return `Entendi que você disse: "${message}". Estou processando... Se o backend MAX estiver disponível, terei respostas mais completas. Caso contrário, posso ajudar com informações básicas.";
+}
+
+/* ==================== ENVIO DE MENSAGEM ==================== */
+
+const form = document.getElementById("chatForm");
+const input = document.getElementById("messageInput");
+const messages = document.getElementById("messages");
+
+function sendMessage(message) {
+    if (!message.trim()) return;
+    
+    // Adicionar mensagem do usuário
+    const userMsg = document.createElement('div');
+    userMsg.className = 'message user';
+    userMsg.textContent = message;
+    messages.appendChild(userMsg);
+    
+    // Mostrar que está "digitando"
+    const typingMsg = document.createElement('div');
+    typingMsg.className = 'message ia';
+    typingMsg.textContent = 'Aura IA...';
+    typingMsg.style.opacity = '0.8';
+    typingMsg.style.fontStyle = 'italic';
+    messages.appendChild(typingMsg);
+    messages.scrollTop = messages.scrollHeight;
+    
+    // Enviar para backend MAX (com pequeno delay para parecer digitação)
+    setTimeout(async () => {
+        // Remover mensagem de "digitando"
+        messages.removeChild(typingMsg);
+        
+        // Enviar para backend MAX
+        const resposta = await sendToMaxBackend(message);
+        
+        // Adicionar resposta da IA
+        const iaMsg = document.createElement('div');
+        iaMsg.className = 'message ia';
+        iaMsg.textContent = resposta;
+        messages.appendChild(iaMsg);
+        
+        // Scroll para baixo
+        messages.scrollTop = messages.scrollHeight;
+    }, 600);
+}
+
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const msg = input.value;
+    if (msg.trim()) {
+        sendMessage(msg);
+    }
+    input.value = '';
+    input.focus();
+    input.blur(); // Remover foco do teclado
+});
+
+/* ==================== OPÇÕES FLUTUANTES ==================== */
+
+document.querySelectorAll(".action").forEach(action => {
+    action.addEventListener("click", () => {
+        input.value = action.dataset.action;
+        input.focus();
+        
+        // Enviar automaticamente a ação selecionada
+        if (input.value.trim()) {
+            sendMessage(input.value);
+        }
+    });
+});
+
+/* ==================== TELA CHEIA ==================== */
+
+document.getElementById("fullscreenBtn").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+});
+
+/* ==================== TEMA ==================== */
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+    document.body.classList.toggle('light-mode');
+    
+    if (document.body.classList.contains('light-mode')) {
+        updateConnectionStatus('offline');
+        addMessage('sistema', 'Modo claro ativado - algumas features podem ser limitadas');
+    } else {
+        updateConnectionStatus('online');
+    }
+});
+
+/* ==================== FUNÇÕES AUXILIARES ==================== */
+
+function addMessage(role, text) {
+    const element = document.createElement('div');
+    element.className = `message ${role}`;
+    element.textContent = text;
+    messages.appendChild(element);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+/* ==================== TOGGLE FULLSCREEN ==================== */
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen()
+            .catch(err => {
+                console.log('Erro ao entrar em tela cheia:', err);
+            });
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+/* ==================== TOGGLE MODO IA ==================== */
+
+function toggleModoIA() {
+    if (confirm('Deseja alternar para o modo offline?')) {
+        updateConnectionStatus('offline');
+        addMessage('sistema', 'Modo offline ativado. Funcionalidades locais disponíveis.');
+    }
+}
+
+/* ==================== INICIALIZAÇÃO FINAL ==================== */
+
+// Verificar conectividade após 1 segundo
+setTimeout(() => {
+    checkBackendStatus();
+    // Tentar inicializar voz após usuário interagir com a página
+    if (/bot|mobile|touch/.test(navigator.userAgent) || document.documentElement.clientWidth > 768) {
+        // Em dispositivos maiores, permitir voz imediatamente
+        initVoice();
+    }
+}, 1000);
+
+// Pequeno delay para o DOM estabilizar
+setTimeout(() => {
+    // Focar no input após 2 segundos se ainda não foi focado
+    if (!document.activeElement || document.activeElement.tagName === 'BODY') {
+        const input = document.getElementById('messageInput');
+        if (input) {
+            input.focus();
+        }
+    }
+}, 2000);
+
+// Manter o indicador de voz pulsando
+setInterval(() => {
+    const voiceEl = document.getElementById('voiceIndicator');
+    if (voiceEl) {
+        voiceEl.style.opacity = voiceEl.style.opacity === '0' ? '1' : '0';
+    }
+}, 1000);
+
+/* ==================== EXPORTAÇÃO PARA WINDOW ==================== */
+
+// Tornar funções disponíveis globalmente se necessário
+window.AuraIA = {
+    toggleSidebar: () => sidebar.classList.toggle('open'),
+    sendMessage: sendMessage,
+    checkStatus: checkBackendStatus,
+    toggleFullscreen: toggleFullscreen
+};
+
+</script>
+
+<!-- MODO DE LOGIN -->
+<div class="login-overlay" id="loginOverlay" style="display:none;">
+    <div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:9999;display:flex;align-items:center;justify-content:center;">
+        <div style="background:#0a1128;padding:40px;border-radius:20px;border:1px solid var(--cyan);max-width:400px;width:90%;text-align:center;">
+            <h2 style="color:var(--cyan);margin-bottom:10px;">Login MAX</h2>
+            <p style="font-size:14px;margin-bottom:20px;">Faça login para acessar todos os recursos</p>
+            <form id="loginForm" onsubmit="return false;">
+                <input type="email" id="loginEmail" placeholder="Email" style="width:100%;padding:10px;margin-bottom:10px;background:#020b20;border:1px solid var(--blue);border-radius:8px;color:white;font-size:14px;margin-bottom:10px;">
+                <input type="password" id="loginPassword" placeholder="Senha" style="width:100%;padding:10px;margin-bottom:10px;background:#020b20;border:1px solid var(--blue);border-radius:8px;color:white;font-size:14px;margin-bottom:10px;">
+                <button type="button" onclick="realizarLogin()" style="width:100%;padding:10px;background:#0089ed;color:white;border:none;border-radius:8px;cursor:pointer;font-size:16px;">Entrar</button>
+            </form>
+            <div style="margin-top:10px;font-size:12px;color:#888;">Ou clique no botão MAX para conectar sem login (modo local)</div>
+            <button onclick="fecharLogin()" style="margin-top:10px;background:transparent;color:var(--cyan);border:1px solid var(--cyan);padding:5px 15px;border-radius:5px;cursor:pointer;font-size:12px;">Modo local</button>
+        </div>
+    </div>
+</div>
+
+<!-- CSS para login overlay -->
+<style>
+.login-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 9998; display: flex; align-items: center; justify-content: center; }
+</style>
+
+<script>
+// Adicionar função para fechar login e função de login
+document.addEventListener('DOMContentLoaded', () => {
+    // Se não há token, mostrar login modal
+    setTimeout(() => {
+        if (!getAuthToken()) {
+            document.getElementById('loginOverlay').style.display = 'block';
+        }
+    }, 1000);
+});
+
+function fecharLogin() {
+    document.getElementById('loginOverlay').style.display = 'none';
+    addMessage('sistema', 'Modo local ativado. Alguns recursos estarão limitados (sem autenticação).');
+}
+
+async function realizarLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const senha = document.getElementById('loginPassword').value;
+    
+    if (!email || !senha) {
+        alert('Digite e-mail e senha');
+        return;
+    }
+    
+    try {
+        // Fazer login no backend MAX
+        const form = new URLSearchParams();
+        form.append('username', email);
+        form.append('password', senha);
+        
+        const resp = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: form
+        });
+        
+        if (!resp.ok) {
+            const error = await resp.json();
+            alert('Erro no login: ' + (error.detail || 'Credenciais inválidas'));
+            return;
+        }
+        
+        const data = await resp.json();
+        if (data.access_token) {
+            // Salvar token
+            localStorage.setItem('token', data.access_token);
+            addMessage('sistema', '✅ Login realizado com sucesso! Conectado como ' + data.nome);
+            document.getElementById('loginOverlay').style.display = 'none';
+            // Recarregar para aplicar preferências
+            setTimeout(() => window.location.reload(), 500);
+        } else if (data.requer_2fa) {
+            alert('Login requer verificação 2FA. O código foi enviado para seu app autenticador.');
+        } else {
+            alert('Resposta inesperada: ' + JSON.stringify(data));
+        }
+    } catch (e) {
+        alert('Erro ao conectar: ' + e.message);
+    }
+}
+</script>
+</body>
+</html>
