@@ -684,6 +684,20 @@ body {
     margin-left: auto;
 }
 
+.badge-notif {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    background: #ff6b6b;
+    color: #010b20;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 18px;
+    margin-left: 6px;
+}
+
 /* ==================== RESPONSIVIDADE ==================== */
 
 @media(max-width: 800px) {
@@ -811,6 +825,14 @@ body {
         <span class="menu-icon">⏰</span> Lembretes
     </div>
 
+    <div class="menu-item" id="menuAgenda">
+        <span class="menu-icon">📅</span> Agenda
+    </div>
+
+    <div class="menu-item" id="menuNotificacoes">
+        <span class="menu-icon">𔔩</span> Notificações <span id="badgeNotificacoes" class="badge-notif">0</span>
+    </div>
+
 </nav>
 
 <!-- Trigger do sidebar -->
@@ -927,6 +949,44 @@ body {
         </form>
         <ul id="listaTarefas" style="margin-top:15px; list-style:none; padding:0;"></ul>
         <div id="msgTarefa" style="margin-top:10px;"></div>
+    </div>
+</section>
+
+<!-- SEÇÃO AGENDA -->
+<section id="secaoAgenda" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>📅 Agenda e Compromissos</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoAgenda')">×</button>
+    </div>
+    <div class="painel-conteudo">
+        <form id="formAgenda" onsubmit="criarEvento(event)">
+            <label>Título do compromisso</label>
+            <input type="text" id="evTitulo" placeholder="Ex: Reunião com a equipe" required />
+            <label>Descrição</label>
+            <input type="text" id="evDescricao" placeholder="O que vai acontecer?" />
+            <label>Data e hora de início</label>
+            <input type="datetime-local" id="evInicio" required />
+            <label>Data e hora de término</label>
+            <input type="datetime-local" id="evFim" />
+            <label>Local</label>
+            <input type="text" id="evLocal" placeholder="Ex: Sala de reuniões / Online" />
+            <button type="submit" class="btn-salvar">Agendar</button>
+        </form>
+        <ul id="listaEventos" style="margin-top:15px; list-style:none; padding:0;"></ul>
+        <div id="msgAgenda" style="margin-top:10px;"></div>
+    </div>
+</section>
+
+<!-- SEÇÃO NOTIFICAÇÕES -->
+<section id="secaoNotificacoes" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>𔔩 Notificações da MAX</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoNotificacoes')">×</button>
+        <button class="btn-salvar" style="background:transparent;border:1px solid var(--cyan);color:var(--cyan);margin-left:10px;" onclick="marcarTodasLidas()">Marcar todas lidas</button>
+    </div>
+    <div class="painel-conteudo">
+        <ul id="listaNotificacoes" style="margin-top:10px; list-style:none; padding:0;"></ul>
+        <div id="msgNotif" style="margin-top:10px;"></div>
     </div>
 </section>
 
@@ -1757,6 +1817,146 @@ document.getElementById('menuLembretes')?.addEventListener('click', () => {
     if (window.innerWidth < 800) sidebar.classList.remove('open');
 });
 
+/* ==================== AGENDA E NOTIFICAÇÕES (ASSISTENTE PESSOAL) ==================== */
+
+async function carregarEventos() {
+    try {
+        const resp = await apiFetch('/agenda');
+        const ul = document.getElementById('listaEventos');
+        ul.innerHTML = '';
+        if (!resp.ok) return;
+        const eventos = await resp.json();
+        for (const e of eventos) {
+            const li = document.createElement('li');
+            const inicio = e.data_inicio ? new Date(e.data_inicio).toLocaleString('pt-BR') : '';
+            li.className = e.concluida ? 'tarefa-concluida' : '';
+            li.innerHTML = `
+                <label style="cursor:pointer; display:flex; align-items:center; gap:8px; margin:0; flex:1;">
+                    <input type="checkbox" ${e.concluida ? 'checked' : ''} onchange="alternarEvento(${e.id}, ${!e.concluida})" />
+                    <span class="titulo">${e.titulo}</span>
+                    <span style="font-size:12px;color:#9fd3ff;margin-left:8px;">${inicio}</span>
+                </label>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-tarefa-acao" style="color:#ff6b6b;" onclick="deletarEvento(${e.id})">×</button>
+                </div>
+            `;
+            ul.appendChild(li);
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function criarEvento(event) {
+    event.preventDefault();
+    const titulo = document.getElementById('evTitulo').value.trim();
+    const descricao = document.getElementById('evDescricao').value.trim();
+    const inicio = document.getElementById('evInicio').value;
+    const fim = document.getElementById('evFim').value;
+    const local = document.getElementById('evLocal').value.trim();
+    if (!titulo || !inicio) return;
+    const fd = new FormData();
+    fd.append('titulo', titulo);
+    if (descricao) fd.append('descricao', descricao);
+    fd.append('data_inicio', inicio);
+    if (fim) fd.append('data_fim', fim);
+    if (local) fd.append('local', local);
+    try {
+        const resp = await apiFetch('/agenda', { method: 'POST', body: fd });
+        const box = document.getElementById('msgAgenda');
+        if (resp.ok) {
+            box.style.color = '#00ff88';
+            box.textContent = 'Compromisso agendado com sucesso.';
+            document.getElementById('formAgenda').reset();
+            carregarEventos();
+            carregarNaoLidas();
+        } else {
+            box.style.color = '#ff6b6b';
+            box.textContent = 'Erro ao agendar compromisso.';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function alternarEvento(id, concluida) {
+    const fd = new FormData();
+    fd.append('concluida', concluida ? 'true' : 'false');
+    await apiFetch(`/agenda/${id}`, { method: 'PUT', body: fd });
+    carregarEventos();
+}
+
+async function deletarEvento(id) {
+    if (!confirm('Excluir este compromisso?')) return;
+    await apiFetch(`/agenda/${id}`, { method: 'DELETE' });
+    carregarEventos();
+}
+
+async function carregarNotificacoes() {
+    try {
+        const resp = await apiFetch('/notificacoes');
+        const ul = document.getElementById('listaNotificacoes');
+        ul.innerHTML = '';
+        if (!resp.ok) return;
+        const notifs = await resp.json();
+        for (const n of notifs) {
+            const li = document.createElement('li');
+            li.className = n.lida ? 'tarefa-concluida' : '';
+            li.style.padding = '10px 12px';
+            li.style.borderBottom = '1px solid rgba(255,255,255,.06)';
+            li.style.display = 'flex';
+            li.style.flexDirection = 'column';
+            li.style.gap = '6px';
+            li.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <strong>${n.titulo}</strong>
+                    <span style="font-size:11px;color:${n.lida?'#666':'#00d0ff'}">${n.tipo.toUpperCase()}</span>
+                </div>
+                <div>${n.mensagem}</div>
+                <div style="font-size:11px;color:#666;margin-top:4px;">${n.data_criacao ? new Date(n.data_criacao).toLocaleString('pt-BR') : ''}</div>
+                ${!n.lida ? '<button class="btn-tarefa-acao" onclick="marcarLida(' + n.id + ')">Marcar lida</button>' : ''}
+            `;
+            ul.appendChild(li);
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function carregarNaoLidas() {
+    try {
+        const resp = await apiFetch('/notificacoes/nao-lidas');
+        if (resp.ok) {
+            const d = await resp.json();
+            const badge = document.getElementById('badgeNotificacoes');
+            if (badge) {
+                badge.textContent = d.nao_lidas || 0;
+                badge.style.display = d.nao_lidas > 0 ? 'inline-block' : 'none';
+            }
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function marcarLida(id) {
+    await apiFetch(`/notificacoes/${id}/ler`, { method: 'PUT' });
+    carregarNotificacoes();
+    carregarNaoLidas();
+}
+
+async function marcarTodasLidas() {
+    await apiFetch('/notificacoes/ler-todas', { method: 'PUT' });
+    carregarNotificacoes();
+    carregarNaoLidas();
+}
+
+/* ==================== LISTENERS DOS NOVOS MENUS ==================== */
+
+document.getElementById('menuAgenda')?.addEventListener('click', () => {
+    alternarSecao('secaoAgenda');
+    carregarEventos();
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+document.getElementById('menuNotificacoes')?.addEventListener('click', () => {
+    alternarSecao('secaoNotificacoes');
+    carregarNotificacoes();
+    carregarNaoLidas();
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+
 /* ==================== EXPORTAÇÃO PARA WINDOW ==================== */
 
 // Tornar funções disponíveis globalmente se necessário
@@ -1767,7 +1967,10 @@ window.MAX_UI = {
     toggleFullscreen: toggleFullscreen,
     alternarSecao,
     carregarPerfil,
-    listarTarefas
+    listarTarefas,
+    carregarEventos,
+    carregarNotificacoes,
+    carregarNaoLidas
 };
 
 </script>

@@ -284,6 +284,34 @@ class Task(Base):
     atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class Event(Base):
+    """Eventos e compromissos da agenda do usuário."""
+    __tablename__ = "events"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    titulo = Column(String(300), nullable=False)
+    descricao = Column(Text, nullable=True)
+    data_inicio = Column(DateTime, nullable=False)
+    data_fim = Column(DateTime, nullable=True)
+    local = Column(String(200), nullable=True)
+    concluida = Column(Boolean, default=False)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Notification(Base):
+    """Notificações proativas da MAX para o usuário."""
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    titulo = Column(String(200), nullable=False)
+    mensagem = Column(Text, nullable=False)
+    tipo = Column(String(50), default="info")  # info, lembrete, alerta, sistema
+    lida = Column(Boolean, default=False)
+    data_criacao = Column(DateTime, default=datetime.utcnow)
+    data_leitura = Column(DateTime, nullable=True)
+
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -2616,6 +2644,154 @@ def deletar_tarefa(
     db.delete(tarefa)
     db.commit()
     return {"mensagem": "Tarefa excluída"}
+
+
+
+# ============================================================================
+# AGENDA / CALENDÁRIO (ASSISTENTE PESSOAL)
+# ============================================================================
+
+@app.get("/agenda")
+def listar_eventos(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    itens = db.query(Event).filter(Event.usuario_id == usuario.id).order_by(Event.data_inicio.asc()).all()
+    return [
+        {
+            "id": e.id,
+            "titulo": e.titulo,
+            "descricao": e.descricao,
+            "data_inicio": e.data_inicio.isoformat() if e.data_inicio else None,
+            "data_fim": e.data_fim.isoformat() if e.data_fim else None,
+            "local": e.local,
+            "concluida": e.concluida,
+        }
+        for e in itens
+    ]
+
+
+@app.post("/agenda")
+def criar_evento(
+    titulo: str = Form(...),
+    descricao: str = Form(None),
+    data_inicio: str = Form(...),
+    data_fim: str = Form(None),
+    local: str = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    try:
+        ini = datetime.fromisoformat(data_inicio)
+    except Exception:
+        raise HTTPException(status_code=400, detail="data_inicio inválida (use ISO 8601)")
+    fim = None
+    if data_fim:
+        try:
+            fim = datetime.fromisoformat(data_fim)
+        except Exception:
+            fim = None
+    ev = Event(
+        usuario_id=usuario.id,
+        titulo=titulo,
+        descricao=descricao,
+        data_inicio=ini,
+        data_fim=fim,
+        local=local,
+    )
+    db.add(ev)
+    db.commit()
+    db.refresh(ev)
+    # Notificação proativa ao criar evento
+    db.add(Notification(usuario_id=usuario.id, tipo="lembrete",
+        titulo=f"Evento agendado: {ev.titulo}",
+        mensagem=f"Você tem um compromisso em {ev.data_inicio.strftime('%d/%m/%Y %H:%M')}." + (f" Local: {ev.local}" if ev.local else "")))
+    db.commit()
+    return {"mensagem": "Evento agendado com sucesso", "id": ev.id}
+
+
+@app.put("/agenda/{evento_id}")
+def atualizar_evento(
+    evento_id: int,
+    concluida: bool = Form(None),
+    titulo: str = Form(None),
+    descricao: str = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    ev = db.query(Event).filter(Event.id == evento_id, Event.usuario_id == usuario.id).first()
+    if not ev:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    if concluida is not None:
+        ev.concluida = concluida
+    if titulo is not None:
+        ev.titulo = titulo
+    if descricao is not None:
+        ev.descricao = descricao
+    db.commit()
+    return {"mensagem": "Evento atualizado"}
+
+
+@app.delete("/agenda/{evento_id}")
+def deletar_evento(
+    evento_id: int,
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    ev = db.query(Event).filter(Event.id == evento_id, Event.usuario_id == usuario.id).first()
+    if not ev:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    db.delete(ev)
+    db.commit()
+    return {"mensagem": "Evento excluído"}
+
+
+# ============================================================================
+# NOTIFICAÇÕES PROATIVAS (ASSISTENTE PESSOAL)
+# ============================================================================
+
+@app.get("/notificacoes")
+def listar_notificacoes(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    itens = db.query(Notification).filter(Notification.usuario_id == usuario.id).order_by(Notification.data_criacao.desc()).limit(50).all()
+    return [
+        {
+            "id": n.id,
+            "titulo": n.titulo,
+            "mensagem": n.mensagem,
+            "tipo": n.tipo,
+            "lida": n.lida,
+            "data_criacao": n.data_criacao.isoformat() if n.data_criacao else None,
+        }
+        for n in itens
+    ]
+
+
+@app.get("/notificacoes/nao-lidas")
+def contar_nao_lidas(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    n = db.query(Notification).filter(Notification.usuario_id == usuario.id, Notification.lida == False).count()
+    return {"nao_lidas": n}
+
+
+@app.put("/notificacoes/{notificacao_id}/ler")
+def marcar_notificacao_lida(
+    notificacao_id: int,
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    n = db.query(Notification).filter(Notification.id == notificacao_id, Notification.usuario_id == usuario.id).first()
+    if not n:
+        raise HTTPException(status_code=404, detail="Notificação não encontrada")
+    n.lida = True
+    n.data_leitura = datetime.utcnow()
+    db.commit()
+    return {"mensagem": "Notificação marcada como lida"}
+
+
+@app.put("/notificacoes/ler-todas")
+def marcar_todas_lidas(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    db.query(Notification).filter(Notification.usuario_id == usuario.id, Notification.lida == False).update(
+        {Notification.lida: True, Notification.data_leitura: datetime.utcnow()},
+        synchronize_session=False,
+    )
+    db.commit()
+    return {"mensagem": "Todas as notificações marcadas como lidas"}
 
 
 # ============================================================================
