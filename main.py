@@ -49,11 +49,11 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
 
 IA_BASE_URL = os.getenv("IA_BASE_URL", "https://openrouter.ai/api/v1")
 IA_API_KEY = os.getenv("IA_API_KEY", "")
-IA_MODEL = os.getenv("IA_MODEL", "google/gemma-4-31b-it:free")
+IA_MODEL = os.getenv("IA_MODEL", "openai/gpt-4o-mini")
 # Lista de modelos alternativos (gratuitos) usados quando o modelo principal falha/está limitado
 IA_MODEL_FALLBACKS = [m.strip() for m in os.getenv(
     "IA_MODEL_FALLBACKS",
-    "openrouter/free,prime-intellect/intellect-4:free,~recursive/flint-latest:free,recursive/flint-v1.1:free,scaledown/toolcall:free,liquid/lfm-3-1.7b:free,particle-ai/particle-1:free,nvidia/nemotron-3.5-super-vl:free,~z-ai/glm-latest:free,z-ai/glm-5.3:free,nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,meta/muse-ember-1.1,deepseek/deepseek-v4.1-flash-1214,xiaomi/mimo-v2.6-flash",
+    "openai/gpt-4o-mini,openai/gpt-4o,openrouter/free,prime-intellect/intellect-4:free,~recursive/flint-latest:free,recursive/flint-v1.1:free,scaledown/toolcall:free,liquid/lfm-3-1.7b:free,particle-ai/particle-1:free,nvidia/nemotron-3.5-super-vl:free,~z-ai/glm-latest:free,z-ai/glm-5.3:free,nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free,meta/muse-ember-1.1,deepseek/deepseek-v4.1-flash-1214,xiaomi/mimo-v2.6-flash",
 ).split(",") if m.strip()]
 IA_VISION_MODEL = os.getenv("IA_VISION_MODEL", "particle-ai/particle-1:free")
 IA_VISION_FALLBACKS = [m.strip() for m in os.getenv(
@@ -625,6 +625,40 @@ def url_publica_segura(url: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def buscar_web(consulta: str, limite: int = 5) -> str:
+    """Busca rápida na web (DuckDuckGo HTML) para dar contexto à MAX."""
+    import re as _re
+    try:
+        r = requests.post(
+            "https://html.duckduckgo.com/html/",
+            data={"q": consulta},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=15,
+        )
+        r.raise_for_status()
+        html = r.text
+        resultados = []
+        for m in _re.finditer(r'<a[^>]+class="result__a"[^>]*>(.*?)</a>.*?<a[^>]+class="result__snippet"[^>]*>(.*?)</a>', html, _re.DOTALL):
+            titulo = _re.sub('<[^<]+?>', '', m.group(1)).strip()
+            snippet = _re.sub('<[^<]+?>', '', m.group(2)).strip()
+            if titulo or snippet:
+                resultados.append(f"- {titulo}: {snippet}")
+            if len(resultados) >= limite:
+                break
+        if not resultados:
+            for m in _re.finditer(r'class="result__snippet"[^>]*>(.*?)<', html, _re.DOTALL):
+                snippet = _re.sub('<[^<]+?>', '', m.group(1)).strip()
+                if snippet:
+                    resultados.append(f"- {snippet}")
+                if len(resultados) >= limite:
+                    break
+        if not resultados:
+            return "Não encontrei resultados claros na web para essa busca."
+        return "Resultados da web:\n" + "\n".join(resultados)
+    except Exception as e:
+        return f"Não consegui buscar na web agora ({str(e)[:120]})."
 
 
 def conteudo_ia(dados: dict) -> str:
@@ -1403,9 +1437,30 @@ def me(usuario: Usuario = Depends(get_usuario_atual)):
 def chat(
     mensagem: str = Form(""),
     midia_id: Optional[int] = Form(None),
+    arquivo: UploadFile = File(None),
     usuario: Usuario = Depends(get_usuario_atual),
     db: Session = Depends(get_db),
 ):
+    # Se veio arquivo direto no chat, salva como mídia e analisa
+    if arquivo is not None and arquivo.filename and midia_id is None:
+        ext = os.path.splitext(arquivo.filename)[1].lower()
+        tipo = classificar_midia(arquivo.filename) or "arquivo"
+        pref = obter_preferencia(usuario.id, db)
+        mapa_ativo = {"imagem": pref.imagem_ativo, "video": pref.video_ativo, "audio": pref.audio_ativo, "documento": pref.documento_ativo}
+        if tipo in mapa_ativo and not mapa_ativo[tipo]:
+            raise HTTPException(status_code=403, detail=f"Tipo de mídia '{tipo}' desativado pelo usuário.")
+        nome_seguro = f"{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{os.urandom(4).hex()}{ext}"
+        destino_dir = os.path.join(UPLOAD_DIR, str(usuario.id))
+        os.makedirs(destino_dir, exist_ok=True)
+        caminho = os.path.join(destino_dir, nome_seguro)
+        conteudo = arquivo.file.read()
+        with open(caminho, "wb") as f:
+            f.write(conteudo)
+        midia = Midia(usuario_id=usuario.id, tipo=tipo, nome=arquivo.filename, caminho=caminho, origem="chat", tamanho=len(conteudo))
+        db.add(midia)
+        db.commit()
+        db.refresh(midia)
+        midia_id = midia.id
     pref = obter_preferencia(usuario.id, db)
     autorizacao_resp = None
     resposta_ia = None
@@ -1498,6 +1553,16 @@ def chat(
         ]
         db.add(Conversa(usuario_id=usuario.id, papel="usuario", conteudo=mensagem))
         db.commit()
+
+        msg_lower = (mensagem or "").lower()
+        contexto_web = ""
+        gatilhos_web = ["pesquise", "pesquisar", "busque", "buscar na internet", "buscar na web", "pesquisa na internet", "pesquisa na web", "noticias", "notícias", "na internet", "na web"]
+        if any(g in msg_lower for g in gatilhos_web):
+            import re as _re2
+            consulta = _re2.sub(r'(?i)^(pesquise|pesquisar|busque|buscar|procure|procurar)\s*(na internet|na web)?\s*(:|-)?\s*', '', (mensagem or '')).strip() or mensagem
+            contexto_web = buscar_web(consulta)
+            historico = historico + [{"role": "system", "content": f"Contexto obtido da internet para ajudar na resposta:\n{contexto_web}"}]
+
         resposta_ia = chamar_ia(mensagem, historico, usuario.nome, usuario.is_master, db)
         db.add(Conversa(usuario_id=usuario.id, papel="assistente", conteudo=resposta_ia))
         db.commit()

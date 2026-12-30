@@ -418,10 +418,11 @@ body {
     display: flex;
     align-items: center;
     padding: 8px 14px;
-    border: 2px solid var(--cyan);
+    border: none;
     border-radius: 30px;
-    background: rgba(1, 14, 40, .92);
-    box-shadow: 0 0 20px rgba(0,160,255,.45);
+    background: rgba(1, 14, 40, .72);
+    box-shadow: 0 10px 30px rgba(0,0,0,.28);
+    backdrop-filter: blur(6px);
     gap: 8px;
     z-index: 30;
 }
@@ -465,6 +466,36 @@ body {
 }
 .send-btn:hover { background: rgba(0,160,255,.35); }
 
+.attach-btn {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0,160,255,.10);
+    color: var(--cyan);
+    font-size: 22px;
+    cursor: pointer;
+}
+.attach-btn:hover { background: rgba(0,160,255,.28); }
+
+.file-preview {
+    position: absolute;
+    bottom: calc(4% + 70px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(680px, calc(100% - 120px));
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: rgba(0,30,70,.55);
+    color: #dff6ff;
+    font-size: 13px;
+    z-index: 31;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    backdrop-filter: blur(6px);
+}
+.file-preview .remove-file { margin-left: 10px; cursor: pointer; color: #ffb3b3; }
+
 .messages {
     position: fixed;
     right: 20px;
@@ -486,7 +517,7 @@ body {
     padding: 12px 38px 12px 14px;
     border-radius: 14px;
     background: rgba(0,80,150,.35);
-    border: 1px solid #087dca;
+    border: none;
     box-shadow: 0 8px 24px rgba(0,0,0,.35);
     font-size: 14px;
     line-height: 1.45;
@@ -525,21 +556,21 @@ body {
 
 .message.user {
     background: rgba(0,120,220,.28);
-    border-color: #00aaff;
+    border-color: transparent;
     align-self: flex-end;
     max-width: 92%;
 }
 
 .message.ia {
     background: rgba(3,30,70,.88);
-    border-color: #2aa8ff;
+    border-color: transparent;
     align-self: flex-start;
     max-width: 100%;
 }
 
 .message.system {
     background: rgba(255,107,107,.18);
-    border-color: var(--warning);
+    border-color: transparent;
     color: #ffd6d6;
     font-style: italic;
     align-self: center;
@@ -722,17 +753,21 @@ body {
     <button type="button" class="mic" id="micBtn"
         aria-label="Entrada por voz">◖</button>
 
+    <button type="button" class="attach-btn" id="attachBtn" aria-label="Anexar arquivo">＋</button>
+    <input type="file" id="fileInput" style="display:none" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.zip" />
+
     <input
         type="text"
         id="messageInput"
-        placeholder="Digite sua mensagem... ou diga 'Ei MAX'..."
+        placeholder="Digite sua mensagem... ou anexe arquivo"
         autocomplete="off"
     >
 
-    <button type="submit" class="send"
+    <button type="submit" class="send-btn"
         aria-label="Enviar mensagem">➤</button>
 
 </form>
+<div id="filePreview" class="file-preview" style="display:none"></div>
 
 <script>
 /* ==================== INICIALIZAÇÃO ==================== */
@@ -1049,27 +1084,32 @@ function getAuthToken() {
 }
 
 /* Enviar mensagem para o backend MAX */
-async function sendToMaxBackend(message) {
+async function sendToMaxBackend(message, file=null) {
     try {
         // Obter token de autenticação se disponível
         const token = getAuthToken();
-        
-        const headers = {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        };
-        
+
+        const headers = {};
         // Adicionar Authorization header se tiver token
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
         }
-        
+
+        let body;
+        if (file) {
+            const fd = new FormData();
+            fd.append('mensagem', message || '');
+            fd.append('arquivo', file, file.name);
+            body = fd; // não setar Content-Type manualmente
+        } else {
+            headers['Content-Type'] = 'application/x-www-form-urlencoded';
+            body = new URLSearchParams({ mensagem: message });
+        }
+
         const resp = await fetch(`${API_BASE}/chat`, {
             method: 'POST',
             headers: headers,
-            body: new URLSearchParams({
-                mensagem: message
-            }),
-            timeout: 60000
+            body: body
         });
         
         if (resp.ok) {
@@ -1165,15 +1205,19 @@ function addFloatingMessage(tipo, titulo, texto, opts = {}) {
     return el;
 }
 
-async function sendMessage(message) {
-    if (!message || !message.trim()) return;
-    addFloatingMessage('user', 'Você', message.trim());
+let pendingFile = null;
 
-    const typingMsg = addFloatingMessage('ia', 'MAX', 'Digitando...');
+async function sendMessage(message, file=null) {
+    const text = (message || '').trim();
+    if (!text && !file) return;
+    const label = file ? (text ? `${text}\n[Arquivo: ${file.name}]` : `[Arquivo: ${file.name}]`) : text;
+    addFloatingMessage('user', 'Você', label);
+
+    const typingMsg = addFloatingMessage('ia', 'MAX', file ? 'Analisando arquivo...' : 'Digitando...');
     typingMsg.style.opacity = '0.85';
 
     try {
-        const resposta = await sendToMaxBackend(message.trim());
+        const resposta = await sendToMaxBackend(text, file);
         typingMsg.remove();
         addFloatingMessage('ia', 'MAX', resposta || 'Sem resposta.');
     } catch (err) {
@@ -1183,15 +1227,39 @@ async function sendMessage(message) {
     }
 }
 
+const fileInput = document.getElementById('fileInput');
+const attachBtn = document.getElementById('attachBtn');
+const filePreview = document.getElementById('filePreview');
+
+function updateFilePreview() {
+    if (pendingFile) {
+        filePreview.style.display = 'block';
+        filePreview.innerHTML = `📎 ${pendingFile.name} <span class="remove-file" id="removeFileBtn">remover</span>`;
+        document.getElementById('removeFileBtn').onclick = () => { pendingFile = null; fileInput.value=''; updateFilePreview(); };
+    } else {
+        filePreview.style.display = 'none';
+        filePreview.innerHTML = '';
+    }
+}
+
+attachBtn?.addEventListener('click', () => fileInput.click());
+fileInput?.addEventListener('change', () => {
+    pendingFile = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+    updateFilePreview();
+});
+
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     const msg = input.value;
-    if (msg.trim()) {
-        sendMessage(msg);
+    const file = pendingFile;
+    if (msg.trim() || file) {
+        sendMessage(msg, file);
     }
     input.value = '';
+    pendingFile = null;
+    if (fileInput) fileInput.value = '';
+    updateFilePreview();
     input.focus();
-    input.blur(); // Remover foco do teclado
 });
 
 /* ==================== OPÇÕES FLUTUANTES ==================== */
