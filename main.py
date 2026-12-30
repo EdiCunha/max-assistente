@@ -3057,7 +3057,7 @@ def email_enviar(
         ExternalAccount.provedor == "smtp",
         ExternalAccount.ativo == True,
     ).first()
-    if not conta or not conta.configuracao_extra:
+    if not conta:
         raise HTTPException(status_code=400, detail="Conta de e-mail SMTP não configurada. Conecte em /perfil.")
     import json as _json
     cfg = _json.loads(conta.configuracao_extra) if conta.configuracao_extra else {}
@@ -3101,7 +3101,7 @@ def whatsapp_enviar(
         ExternalAccount.provedor == "twilio_whatsapp",
         ExternalAccount.ativo == True,
     ).first()
-    if not conta or not conta.configuracao_extra:
+    if not conta:
         raise HTTPException(status_code=400, detail="Conta WhatsApp não configurada. Conecte em /perfil.")
     import json as _json
     cfg = _json.loads(conta.configuracao_extra) if conta.configuracao_extra else {}
