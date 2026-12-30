@@ -137,9 +137,9 @@ body {
     width: 280px;
     height: 100%;
     padding: 120px 22px 24px;
-    background: linear-gradient(180deg, rgba(2,16,44,.98), rgba(1,8,28,.96));
-    border-right: 1px solid rgba(0,255,255,.45);
-    box-shadow: 0 0 30px rgba(0,170,255,.25), inset -1px 0 0 rgba(0,255,255,.15);
+    background: linear-gradient(180deg, rgba(2,16,44,.92), rgba(1,8,28,.88));
+    border: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
     transition: left .35s ease;
     backdrop-filter: blur(6px);
     overflow-y: auto;
@@ -167,24 +167,23 @@ body {
     gap: 12px;
     padding: 12px 14px;
     margin: 8px 0;
-    border: 1px solid rgba(0,160,255,.18);
+    border: none;
     border-radius: 12px;
-    background: rgba(0,40,90,.18);
+    background: rgba(0,60,130,.20);
+    box-shadow: 0 6px 18px rgba(0,0,0,.18);
     color: #dff6ff;
     font-size: 15px;
     cursor: pointer;
     transition: .2s;
 }
 .menu-item:hover {
-    border-color: rgba(0,255,255,.55);
-    background: rgba(0,120,200,.18);
-    box-shadow: 0 0 14px rgba(0,170,255,.18);
+    background: rgba(0,120,200,.28);
+    box-shadow: 0 10px 24px rgba(0,0,0,.24);
     transform: translateX(2px);
 }
 .menu-item.active {
-    border-color: rgba(0,255,255,.75);
-    background: rgba(0,140,220,.22);
-    box-shadow: 0 0 18px rgba(0,170,255,.22);
+    background: rgba(0,150,255,.30);
+    box-shadow: 0 10px 26px rgba(0,120,255,.20);
 }
 .menu-icon {
     width: 22px;
@@ -207,8 +206,7 @@ body {
     justify-content: center;
     color: white;
     font-size: 28px;
-    border: 1px solid rgba(0,255,255,.7);
-    border-left: 0;
+    border: none;
     border-radius: 0 40px 40px 0;
     background: rgba(0, 60, 130, .75);
     cursor: pointer;
@@ -377,7 +375,7 @@ body {
 .control {
     width: 55px;
     height: 55px;
-    border: 1px solid var(--blue);
+    border: none;
     border-radius: 50%;
     background: #03132e;
     color: white;
@@ -393,7 +391,7 @@ body {
 .control-max {
     width: 55px;
     height: 55px;
-    border: 1px solid var(--blue);
+    border: none;
     border-radius: 50%;
     background: #03132e;
     color: var(--cyan);
@@ -432,7 +430,7 @@ body {
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    border: 1px solid var(--blue);
+    border: none;
     border-radius: 50%;
     background: #041b42;
     color: white;
