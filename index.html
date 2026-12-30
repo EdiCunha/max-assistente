@@ -93,30 +93,33 @@ body {
 /* Status da conexão com backend MAX */
 .connection-status {
     position: fixed;
-    top: 42px;
-    right: 75px;
-    padding: 4px 12px;
-    background: rgba(0, 0, 0, .3);
-    border: 1px solid var(--cyan);
-    border-radius: 20px;
+    top: 112px;
+    right: 28px;
+    padding: 6px 12px;
+    background: rgba(0, 20, 50, .35);
+    border: none;
+    border-radius: 12px;
     font-size: 12px;
     white-space: nowrap;
+    z-index: 20;
+    backdrop-filter: blur(4px);
 }
 
-.connection-status.online { color: var(--success); border-color: var(--success); }
-.connection-status.offline { color: var(--warning); border-color: var(--warning); }
+.connection-status.online { color: var(--success); }
+.connection-status.offline { color: var(--warning); }
 
 /* Indicador de escuta de voz */
 .voice-indicator {
     position: fixed;
-    top: 42px;
-    right: 200px;
-    width: 12px;
-    height: 12px;
+    top: 94px;
+    right: 34px;
+    width: 10px;
+    height: 10px;
     background: var(--cyan);
     border-radius: 50%;
     animation: pulse-voice 2s infinite;
     box-shadow: 0 0 8px var(--cyan);
+    z-index: 20;
 }
 
 @keyframes pulse-voice {
@@ -129,16 +132,17 @@ body {
 .sidebar {
     position: fixed;
     z-index: 20;
-    left: -265px;
+    left: -285px;
     top: 0;
-    width: 270px;
+    width: 280px;
     height: 100%;
-    padding: 170px 25px 30px;
-    background: rgba(2, 12, 34, .96);
-    border-right: 1px solid var(--cyan);
-    box-shadow: 0 0 25px rgba(0,170,255,.25);
+    padding: 120px 22px 24px;
+    background: linear-gradient(180deg, rgba(2,16,44,.98), rgba(1,8,28,.96));
+    border-right: 1px solid rgba(0,255,255,.45);
+    box-shadow: 0 0 30px rgba(0,170,255,.25), inset -1px 0 0 rgba(0,255,255,.15);
     transition: left .35s ease;
-    border-top: 1px solid rgba(0,255,255,.1);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
 }
 
 .sidebar.open,
@@ -146,22 +150,67 @@ body {
     left: 0;
 }
 
+.sidebar::before {
+    content: "MENU";
+    position: absolute;
+    top: 78px;
+    left: 24px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: #7fdcff;
+    opacity: .85;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 8px 0;
+    border: 1px solid rgba(0,160,255,.18);
+    border-radius: 12px;
+    background: rgba(0,40,90,.18);
+    color: #dff6ff;
+    font-size: 15px;
+    cursor: pointer;
+    transition: .2s;
+}
+.menu-item:hover {
+    border-color: rgba(0,255,255,.55);
+    background: rgba(0,120,200,.18);
+    box-shadow: 0 0 14px rgba(0,170,255,.18);
+    transform: translateX(2px);
+}
+.menu-item.active {
+    border-color: rgba(0,255,255,.75);
+    background: rgba(0,140,220,.22);
+    box-shadow: 0 0 18px rgba(0,170,255,.22);
+}
+.menu-icon {
+    width: 22px;
+    text-align: center;
+    color: var(--cyan);
+    font-size: 16px;
+}
+#advanced { justify-content: space-between; }
+#advanced input { accent-color: var(--cyan); }
+
 .sidebar-trigger {
     position: fixed;
     z-index: 21;
-    top: 39%;
+    top: 45%;
     left: 0;
-    width: 45px;
-    height: 90px;
+    width: 42px;
+    height: 84px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
-    font-size: 30px;
-    border: 1px solid var(--cyan);
+    font-size: 28px;
+    border: 1px solid rgba(0,255,255,.7);
     border-left: 0;
     border-radius: 0 40px 40px 0;
-    background: rgba(0, 60, 130, .8);
+    background: rgba(0, 60, 130, .75);
     cursor: pointer;
     transition: .3s;
 }
@@ -175,8 +224,8 @@ body {
     position: fixed;
     z-index: 22;
     top: 0;
-    left: -10px;
-    width: 20px;
+    left: 0;
+    width: 14px;
     height: 100%;
     cursor: pointer;
 }
@@ -499,6 +548,12 @@ body {
     max-width: 100%;
 }
 
+.message.sem-borda {
+    border: none !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    background: rgba(0, 30, 70, .55);
+}
+
 /* ==================== RESPONSIVIDADE ==================== */
 
 @media(max-width: 800px) {
@@ -580,7 +635,7 @@ body {
 </header>
 
 <!-- Indicadores -->
-<div class="connection-status online" id="connectionStatus">Conectado ao MAX</div>
+<div class="connection-status online" id="connectionStatus">Conectado a MAX</div>
 <div class="voice-indicator" id="voiceIndicator"></div>
 
 <!-- ÁREA PARA ABRIR MENU COM MOUSE -->
@@ -618,9 +673,6 @@ body {
 
 <!-- Trigger do sidebar -->
 <button class="sidebar-trigger" id="menuTrigger" aria-label="Abrir menu">›</button>
-
-<!-- Área clicável -->
-<div class="sidebar-area" style="left: auto; right: 0; width: 10px; height: 100%; cursor: pointer;"></div>
 
 <!-- CONTROLES -->
 <div class="top-controls">
@@ -711,7 +763,10 @@ function initConnection() {
             
             if (resp.ok) {
                 updateConnectionStatus('online');
-                addMessage('sistema', '✅ Conectado ao MAX JARVIS Edition');
+                if (!window.__maxConectadoAvisado) {
+                    window.__maxConectadoAvisado = true;
+                    addMessage('sistema', 'Conectado a MAX', {semBorda:true, autoHideMs: 3000});
+                }
             } else {
                 updateConnectionStatus('offline');
                 addMessage('sistema', '⚠️ Backend respondendo, mas com erro');
@@ -1086,10 +1141,10 @@ const form = document.getElementById("chatForm");
 const input = document.getElementById("messageInput");
 const messages = document.getElementById("messages");
 
-function addFloatingMessage(tipo, titulo, texto) {
+function addFloatingMessage(tipo, titulo, texto, opts = {}) {
     const box = document.getElementById('messages');
     const el = document.createElement('div');
-    el.className = 'message ' + tipo;
+    el.className = 'message ' + tipo + (opts.semBorda ? ' sem-borda' : '');
     const title = document.createElement('span');
     title.className = 'msg-title';
     title.textContent = titulo;
@@ -1106,6 +1161,9 @@ function addFloatingMessage(tipo, titulo, texto) {
     el.appendChild(body);
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
+    if (opts.autoHideMs) {
+        setTimeout(() => { if (el.isConnected) el.remove(); }, opts.autoHideMs);
+    }
     return el;
 }
 
@@ -1177,10 +1235,10 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 
 /* ==================== FUNÇÕES AUXILIARES ==================== */
 
-function addMessage(role, text) {
+function addMessage(role, text, opts = {}) {
     const tipo = role === 'user' ? 'user' : (role === 'sistema' || role === 'system' ? 'system' : 'ia');
     const titulo = tipo === 'user' ? 'Você' : (tipo === 'system' ? 'Sistema' : 'MAX');
-    return addFloatingMessage(tipo, titulo, text);
+    return addFloatingMessage(tipo, titulo, text, opts);
 }
 
 /* ==================== TOGGLE FULLSCREEN ==================== */
@@ -1346,7 +1404,7 @@ async function realizarLogin() {
         if (data.access_token) {
             // Salvar token
             localStorage.setItem('token', data.access_token);
-            addMessage('sistema', '✅ Login realizado com sucesso! Conectado como ' + data.nome);
+            addMessage('sistema', '✅ Conectado a MAX', {semBorda:true, autoHideMs: 3500});
             document.getElementById('loginOverlay').style.display = 'none';
             // Recarregar para aplicar preferências
             setTimeout(() => window.location.reload(), 500);
