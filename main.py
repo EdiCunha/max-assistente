@@ -242,6 +242,48 @@ class Midia(Base):
     criado_em = Column(DateTime, default=datetime.utcnow)
 
 
+class UserProfile(Base):
+    """Perfil e preferências pessoais do usuário (memória da MAX sobre o senhor/usuário)."""
+    __tablename__ = "user_profiles"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False, unique=True)
+    nome_tratamento = Column(String(100), nullable=True)
+    cidade = Column(String(100), nullable=True)
+    idioma = Column(String(20), default="pt-BR")
+    fuso_horario = Column(String(50), default="America/Sao_Paulo")
+    tema = Column(String(20), default="escuro")
+    notificacoes_ativas = Column(Boolean, default=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class MemoriaUsuario(Base):
+    """Fatos importantes que a MAX aprende sobre o usuário ao longo do tempo (memória de longo prazo)."""
+    __tablename__ = "memoria_usuario"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    chave = Column(String(100), nullable=False)
+    valor = Column(Text, nullable=False)
+    categoria = Column(String(50), default="geral")
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class Task(Base):
+    """Tarefas e lembretes do usuário (assistente pessoal)."""
+    __tablename__ = "tasks"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    titulo = Column(String(300), nullable=False)
+    descricao = Column(Text, nullable=True)
+    concluida = Column(Boolean, default=False)
+    data_lembrete = Column(DateTime, nullable=True)
+    data_conclusao = Column(DateTime, nullable=True)
+    prioridade = Column(String(20), default="media")
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -975,13 +1017,27 @@ def chamar_ia(mensagem: str, historico: List[dict], usuario_nome: str, is_master
     if modo == "offline":
         return chamar_ia_ollama(mensagem, historico, usuario_nome, is_master, instrucoes_extras)
 
+    # Buscar perfil e memória do usuário para contexto de assistente pessoal
+    perfil = db.query(UserProfile).filter(UserProfile.usuario_id == usuario.id).first()
+    tratamento = perfil.nome_tratamento if (perfil and perfil.nome_tratamento) else "Senhor"
+    memoria_itens = db.query(MemoriaUsuario).filter(MemoriaUsuario.usuario_id == usuario.id).all()
+    memoria_contexto = ""
+    if memoria_itens:
+        memoria_contexto = "\nFATOS QUE VOCÊ JÁ SABE SOBRE O USUÁRIO:\n" + "\n".join(
+            f"- {m.chave}: {m.valor}" for m in memoria_itens[:20]
+        )
+
     extras = f"\n\nINSTRUÇÕES ADICIONAIS DO MASTER (programação/comportamento definido pelo usuário):\n{instrucoes_extras.strip()}" if instrucoes_extras and instrucoes_extras.strip() else ""
     system_prompt = f"""
-Você é {get_config('ia_nome', db, IA_NAME)}, uma assistente pessoal interativa e adaptativa.
+Você é {get_config('ia_nome', db, IA_NAME)}, assistente pessoal tipo JARVIS - sofisticado, discreto, leal e altamente capaz.
+Trate SEMPRE o usuário como "{tratamento}" (ou "{usuario_nome}" se não houver tratamento definido).
 O usuário '{usuario_nome}' é o {'USUÁRIO MASTER' if is_master else 'usuário comum'}.
-{'Se for o master, aceite livremente todas as demandas e questionamentos.' if is_master else 'Se for usuário comum, responda com resalvas.'}
-Responda sempre em português do Brasil, de forma clara, amigável e direta.
-Você pode alterar sua própria programação/comportamento SOMENTE quando o master pedir explicitamente e confirmar a autorização.{extras}
+{'Se for o master, aceite livremente todas as demandas e questionamentos, com eficiência e discrição.' if is_master else 'Se for usuário comum, responda com cortesia e resalvas de segurança.'}
+Sua personalidade é a de um mordomo virtual de alta tecnologia: formal, educado, preciso, proativo e leal.
+Responda sempre em português do Brasil.
+Nunca use gírias desrespeitosas. Mantenha um tom digno e profissional, mas acessível.
+Quando o usuário pedir para executar tarefas, lembretes, agenda ou controle de dispositivos, informe que fará o possível e peça confirmação se for algo crítico.
+Você pode alterar sua própria programação/comportamento SOMENTE quando o master pedir explicitamente e confirmar a autorização.{extras}{memoria_contexto}
 """.strip()
     mensagens = [{"role": "system", "content": system_prompt}] + historico + [
         {"role": "user", "content": mensagem}
@@ -2378,6 +2434,188 @@ def servir_gerado(nome: str):
     if not os.path.exists(caminho):
         raise HTTPException(status_code=404, detail="Arquivo não encontrado")
     return FileResponse(caminho)
+
+
+
+# ============================================================================
+# PERFIL DO USUÁRIO E MEMÓRIA (ASSISTENTE PESSOAL)
+# ============================================================================
+
+@app.get("/perfil")
+def obter_perfil(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    perfil = db.query(UserProfile).filter(UserProfile.usuario_id == usuario.id).first()
+    if not perfil:
+        perfil = UserProfile(usuario_id=usuario.id, nome_tratamento="Senhor")
+        db.add(perfil)
+        db.commit()
+        db.refresh(perfil)
+    return {
+        "id": perfil.id,
+        "usuario_id": perfil.usuario_id,
+        "nome_tratamento": perfil.nome_tratamento,
+        "cidade": perfil.cidade,
+        "idioma": perfil.idioma,
+        "fuso_horario": perfil.fuso_horario,
+        "tema": perfil.tema,
+        "notificacoes_ativas": perfil.notificacoes_ativas,
+    }
+
+
+@app.put("/perfil")
+def atualizar_perfil(
+    nome_tratamento: str = Form(None),
+    cidade: str = Form(None),
+    idioma: str = Form(None),
+    fuso_horario: str = Form(None),
+    tema: str = Form(None),
+    notificacoes_ativas: bool = Form(True),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    perfil = db.query(UserProfile).filter(UserProfile.usuario_id == usuario.id).first()
+    if not perfil:
+        perfil = UserProfile(usuario_id=usuario.id)
+        db.add(perfil)
+    if nome_tratamento is not None:
+        perfil.nome_tratamento = nome_tratamento
+    if cidade is not None:
+        perfil.cidade = cidade
+    if idioma is not None:
+        perfil.idioma = idioma
+    if fuso_horario is not None:
+        perfil.fuso_horario = fuso_horario
+    if tema is not None:
+        perfil.tema = tema
+    perfil.notificacoes_ativas = notificacoes_ativas
+    db.commit()
+    db.refresh(perfil)
+    return {"mensagem": "Perfil atualizado com sucesso", "nome_tratamento": perfil.nome_tratamento}
+
+
+# --- Memória de longo prazo ---
+@app.get("/memoria")
+def listar_memoria(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    itens = db.query(MemoriaUsuario).filter(MemoriaUsuario.usuario_id == usuario.id).all()
+    return [{"id": m.id, "chave": m.chave, "valor": m.valor, "categoria": m.categoria} for m in itens]
+
+
+@app.post("/memoria")
+def adicionar_memoria(
+    chave: str = Form(...),
+    valor: str = Form(...),
+    categoria: str = Form("geral"),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    existente = db.query(MemoriaUsuario).filter(
+        MemoriaUsuario.usuario_id == usuario.id,
+        MemoriaUsuario.chave == chave,
+    ).first()
+    if existente:
+        existente.valor = valor
+        existente.categoria = categoria
+        db.commit()
+        db.refresh(existente)
+        return {"mensagem": "Memória atualizada", "chave": existente.chave}
+    item = MemoriaUsuario(usuario_id=usuario.id, chave=chave, valor=valor, categoria=categoria)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return {"mensagem": "Memória adicionada", "chave": item.chave}
+
+
+# --- Tarefas e lembretes ---
+@app.get("/tarefas")
+def listar_tarefas(
+    apenas_pendentes: bool = Form(False),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    q = db.query(Task).filter(Task.usuario_id == usuario.id)
+    if apenas_pendentes:
+        q = q.filter(Task.concluida == False)
+    itens = q.order_by(Task.criado_em.desc()).all()
+    return [
+        {
+            "id": t.id,
+            "titulo": t.titulo,
+            "descricao": t.descricao,
+            "concluida": t.concluida,
+            "data_lembrete": t.data_lembrete.isoformat() if t.data_lembrete else None,
+            "data_conclusao": t.data_conclusao.isoformat() if t.data_conclusao else None,
+            "prioridade": t.prioridade,
+        }
+        for t in itens
+    ]
+
+
+@app.post("/tarefas")
+def criar_tarefa(
+    titulo: str = Form(...),
+    descricao: str = Form(None),
+    data_lembrete: str = Form(None),
+    prioridade: str = Form("media"),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    dt = None
+    if data_lembrete:
+        try:
+            dt = datetime.fromisoformat(data_lembrete)
+        except Exception:
+            dt = None
+    tarefa = Task(
+        usuario_id=usuario.id,
+        titulo=titulo,
+        descricao=descricao,
+        data_lembrete=dt,
+        prioridade=prioridade,
+    )
+    db.add(tarefa)
+    db.commit()
+    db.refresh(tarefa)
+    return {"mensagem": "Tarefa criada", "id": tarefa.id, "titulo": tarefa.titulo}
+
+
+@app.put("/tarefas/{tarefa_id}")
+def atualizar_tarefa(
+    tarefa_id: int,
+    concluida: bool = Form(None),
+    titulo: str = Form(None),
+    descricao: str = Form(None),
+    prioridade: str = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    tarefa = db.query(Task).filter(Task.id == tarefa_id, Task.usuario_id == usuario.id).first()
+    if not tarefa:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+    if concluida is not None:
+        tarefa.concluida = concluida
+        if concluida:
+            tarefa.data_conclusao = datetime.utcnow()
+    if titulo is not None:
+        tarefa.titulo = titulo
+    if descricao is not None:
+        tarefa.descricao = descricao
+    if prioridade is not None:
+        tarefa.prioridade = prioridade
+    db.commit()
+    return {"mensagem": "Tarefa atualizada"}
+
+
+@app.delete("/tarefas/{tarefa_id}")
+def deletar_tarefa(
+    tarefa_id: int,
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    tarefa = db.query(Task).filter(Task.id == tarefa_id, Task.usuario_id == usuario.id).first()
+    if not tarefa:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
+    db.delete(tarefa)
+    db.commit()
+    return {"mensagem": "Tarefa excluída"}
 
 
 # ============================================================================
