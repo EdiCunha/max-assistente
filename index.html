@@ -363,117 +363,140 @@ body {
 
 .chat-bar {
     position: absolute;
-    bottom: 5%;
-    left: 19%;
-    width: 75%;
-    height: 105px;
+    bottom: 4%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(680px, calc(100% - 120px));
+    height: 60px;
     display: flex;
     align-items: center;
-    padding: 12px 20px;
+    padding: 8px 14px;
     border: 2px solid var(--cyan);
-    border-radius: 35px;
-    background: rgba(1, 14, 40, .9);
-    box-shadow: 0 0 20px rgba(0,160,255,.5);
+    border-radius: 30px;
+    background: rgba(1, 14, 40, .92);
+    box-shadow: 0 0 20px rgba(0,160,255,.45);
+    gap: 8px;
+    z-index: 30;
 }
 
 .mic {
-    width: 75px;
-    height: 75px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
     border: 1px solid var(--blue);
     border-radius: 50%;
     background: #041b42;
     color: white;
-    font-size: 30px;
+    font-size: 20px;
     cursor: pointer;
 }
 
 .chat-bar input {
     flex: 1;
     min-width: 0;
-    height: 65px;
-    padding: 0 30px;
+    height: 42px;
+    padding: 0 12px;
     background: transparent;
     border: none;
     outline: none;
     color: white;
-    font-size: 22px;
+    font-size: 16px;
 }
 
-.chat-bar input::placeholder {
-    color: #8ba5d2;
-}
+.chat-bar input::placeholder { color: #9fd3ff; }
 
-.send {
-    width: 75px;
-    height: 75px;
+.send-btn {
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
-    border: 2px solid var(--cyan);
+    border: none;
     border-radius: 50%;
-    background: #0089ed;
-    color: white;
-    font-size: 30px;
+    background: rgba(0,160,255,.15);
+    color: var(--cyan);
+    font-size: 20px;
     cursor: pointer;
-    box-shadow: 0 0 15px var(--blue);
 }
-
-.send:hover {
-    background: #00bfff;
-}
-
-/* ==================== RESPOSTAS / MENSAGENS ==================== */
+.send-btn:hover { background: rgba(0,160,255,.35); }
 
 .messages {
-    position: absolute;
-    left: 23%;
-    bottom: 19%;
-    width: 65%;
-    max-height: 200px;
+    position: fixed;
+    right: 20px;
+    bottom: 110px;
+    width: min(420px, calc(100vw - 40px));
+    max-height: 45vh;
     overflow-y: auto;
-    text-align: left;
-    padding-right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px;
+    z-index: 40;
+    pointer-events: none;
 }
 
 .message {
-    display: block;
-    padding: 12px 20px;
-    margin: 6px 0;
-    border-radius: 15px;
-    background: rgba(0,100,200,.25);
+    pointer-events: auto;
+    position: relative;
+    padding: 12px 38px 12px 14px;
+    border-radius: 14px;
+    background: rgba(0,80,150,.35);
     border: 1px solid #087dca;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
     font-size: 14px;
-    line-height: 1.4;
-    animation: message-in .3s ease-out;
+    line-height: 1.45;
+    animation: message-in .25s ease-out;
+    backdrop-filter: blur(6px);
+}
+.message .msg-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255,255,255,.12);
+    color: #dff6ff;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 22px;
+    padding: 0;
+}
+.message .msg-close:hover { background: rgba(255,100,100,.5); }
+.message .msg-title {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .5px;
+    color: #9fd3ff;
+    margin-bottom: 4px;
+    text-transform: uppercase;
 }
 
 @keyframes message-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Message from user (direita) vs MAX/IA (esquerda) */
 .message.user {
-    background: rgba(0,150,255,.3);
+    background: rgba(0,120,220,.28);
     border-color: #00aaff;
-    margin-left: auto;
-    max-width: 70%;
+    align-self: flex-end;
+    max-width: 92%;
 }
 
 .message.ia {
-    background: rgba(0,80,150,.3);
-    border-color: #0055aa;
-    margin-right: auto;
-    max-width: 70%;
+    background: rgba(3,30,70,.88);
+    border-color: #2aa8ff;
+    align-self: flex-start;
+    max-width: 100%;
 }
 
-/* Mensagem do sistema */
 .message.system {
-    background: rgba(255,107,107,.2);
+    background: rgba(255,107,107,.18);
     border-color: var(--warning);
-    color: var(--warning);
+    color: #ffd6d6;
     font-style: italic;
-    margin: 10px auto;
-    max-width: 90%;
+    align-self: center;
+    max-width: 100%;
 }
 
 /* ==================== RESPONSIVIDADE ==================== */
@@ -997,10 +1020,14 @@ async function sendToMaxBackend(message) {
         if (resp.ok) {
             const data = await resp.json();
             return data.resposta || 'Não obtive resposta. Tente novamente.';
-        } else {
-            // Tentar fallback local
-            return await fallbackAnalysis(message);
         }
+        if (resp.status === 401) {
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) overlay.style.display = 'flex';
+            return 'Você precisa entrar na sua conta MAX para eu responder pelo servidor. Fiz o login aparecer na tela.';
+        }
+        // Tentar fallback local
+        return await fallbackAnalysis(message);
     } catch (error) {
         console.error('Erro ao conectar com MAX:', error.message);
         return await fallbackAnalysis(message);
@@ -1057,41 +1084,45 @@ const form = document.getElementById("chatForm");
 const input = document.getElementById("messageInput");
 const messages = document.getElementById("messages");
 
-function sendMessage(message) {
-    if (!message.trim()) return;
-    
-    // Adicionar mensagem do usuário
-    const userMsg = document.createElement('div');
-    userMsg.className = 'message user';
-    userMsg.textContent = message;
-    messages.appendChild(userMsg);
-    
-    // Mostrar que está "digitando"
-    const typingMsg = document.createElement('div');
-    typingMsg.className = 'message ia';
-    typingMsg.textContent = 'MAX...';
-    typingMsg.style.opacity = '0.8';
-    typingMsg.style.fontStyle = 'italic';
-    messages.appendChild(typingMsg);
-    messages.scrollTop = messages.scrollHeight;
-    
-    // Enviar para backend MAX (com pequeno delay para parecer digitação)
-    setTimeout(async () => {
-        // Remover mensagem de "digitando"
-        messages.removeChild(typingMsg);
-        
-        // Enviar para backend MAX
-        const resposta = await sendToMaxBackend(message);
-        
-        // Adicionar resposta da IA
-        const iaMsg = document.createElement('div');
-        iaMsg.className = 'message ia';
-        iaMsg.textContent = resposta;
-        messages.appendChild(iaMsg);
-        
-        // Scroll para baixo
-        messages.scrollTop = messages.scrollHeight;
-    }, 600);
+function addFloatingMessage(tipo, titulo, texto) {
+    const box = document.getElementById('messages');
+    const el = document.createElement('div');
+    el.className = 'message ' + tipo;
+    const title = document.createElement('span');
+    title.className = 'msg-title';
+    title.textContent = titulo;
+    const close = document.createElement('button');
+    close.className = 'msg-close';
+    close.type = 'button';
+    close.textContent = '×';
+    close.onclick = () => el.remove();
+    const body = document.createElement('div');
+    body.className = 'msg-body';
+    body.textContent = texto;
+    el.appendChild(title);
+    el.appendChild(close);
+    el.appendChild(body);
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
+    return el;
+}
+
+async function sendMessage(message) {
+    if (!message || !message.trim()) return;
+    addFloatingMessage('user', 'Você', message.trim());
+
+    const typingMsg = addFloatingMessage('ia', 'MAX', 'Digitando...');
+    typingMsg.style.opacity = '0.85';
+
+    try {
+        const resposta = await sendToMaxBackend(message.trim());
+        typingMsg.remove();
+        addFloatingMessage('ia', 'MAX', resposta || 'Sem resposta.');
+    } catch (err) {
+        typingMsg.remove();
+        addFloatingMessage('system', 'Erro', 'Não foi possível obter resposta. Tente novamente.');
+        console.error(err);
+    }
 }
 
 form.addEventListener("submit", (event) => {
@@ -1205,6 +1236,37 @@ setInterval(() => {
     }
 }, 1000);
 
+/* ==================== MENUS / AÇÕES RÁPIDAS ==================== */
+
+document.getElementById('connectMaxBtn')?.addEventListener('click', () => {
+    const overlay = document.getElementById('loginOverlay');
+    if (overlay) overlay.style.display = 'flex';
+});
+
+document.querySelectorAll('.sidebar .menu-item').forEach(item => {
+    item.addEventListener('click', () => {
+        document.querySelectorAll('.sidebar .menu-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        const label = item.textContent.replace(/\s+/g,' ').trim();
+        if (label.includes('Início')) {
+            addFloatingMessage('ia', 'MAX', 'Você está na tela inicial do MAX. Use o campo abaixo para conversar.');
+        } else if (label.includes('Histórico')) {
+            addFloatingMessage('ia', 'Histórico', 'O histórico de conversa aparece aqui nesta sessão. (Histórico persistente depende do login no servidor.)');
+        } else if (label.includes('Favoritos')) {
+            addFloatingMessage('ia', 'Favoritos', 'Nenhum favorito salvo ainda. Você pode me pedir para guardar algo importante.');
+        } else if (label.includes('Configurações')) {
+            addFloatingMessage('ia', 'Configurações', 'Configurações rápidas: use o botão MAX para login, o botão de tela cheia e o botão de tema no topo.');
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) overlay.style.display = 'flex';
+        } else if (label.includes('Ajuda')) {
+            addFloatingMessage('ia', 'Ajuda', 'Diga "Ei MAX" para falar por voz, clique nas opções rápidas, ou digite sua mensagem no campo abaixo. Para respostas completas do servidor, faça login.');
+        } else if (label.includes('Modo Avançado')) {
+            addFloatingMessage('ia', 'Modo Avançado', 'Modo avançado alternado.');
+        }
+        if (window.innerWidth < 800) sidebar.classList.remove('open');
+    });
+});
+
 /* ==================== EXPORTAÇÃO PARA WINDOW ==================== */
 
 // Tornar funções disponíveis globalmente se necessário
@@ -1242,12 +1304,8 @@ window.MAX_UI = {
 <script>
 // Adicionar função para fechar login e função de login
 document.addEventListener('DOMContentLoaded', () => {
-    // Se não há token, mostrar login modal
-    setTimeout(() => {
-        if (!getAuthToken()) {
-            document.getElementById('loginOverlay').style.display = 'block';
-        }
-    }, 1000);
+    // Não forçar login ao abrir: o MAX funciona em modo local.
+    // O login será pedido quando o usuário clicar em "MAX" ou quando uma ação precisar do servidor.
 });
 
 function fecharLogin() {
