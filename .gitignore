@@ -1,0 +1,9 @@
+.env
+*.db
+__pycache__/
+venv/
+uploads/
+modelos/vosk-model-*
+*.pyc
+secure_storage.json.key
+secure_storage.json.salt
