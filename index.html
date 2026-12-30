@@ -1075,7 +1075,7 @@ function fallbackAnalysis(message) {
     }
     
     // Resposta padrão - mensagem que recebeu
-    return `Entendi que você disse: "${message}". Estou processando... Se o backend MAX estiver disponível, terei respostas mais completas. Caso contrário, posso ajudar com informações básicas.";
+    return `Entendi que você disse: "${message}". Estou processando... Se o backend MAX estiver disponível, terei respostas mais completas. Caso contrário, posso ajudar com informações básicas.`;
 }
 
 /* ==================== ENVIO DE MENSAGEM ==================== */
@@ -1176,11 +1176,9 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 /* ==================== FUNÇÕES AUXILIARES ==================== */
 
 function addMessage(role, text) {
-    const element = document.createElement('div');
-    element.className = `message ${role}`;
-    element.textContent = text;
-    messages.appendChild(element);
-    messages.scrollTop = messages.scrollHeight;
+    const tipo = role === 'user' ? 'user' : (role === 'sistema' || role === 'system' ? 'system' : 'ia');
+    const titulo = tipo === 'user' ? 'Você' : (tipo === 'system' ? 'Sistema' : 'MAX');
+    return addFloatingMessage(tipo, titulo, text);
 }
 
 /* ==================== TOGGLE FULLSCREEN ==================== */
