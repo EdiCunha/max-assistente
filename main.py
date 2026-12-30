@@ -1107,15 +1107,48 @@ app.add_middleware(
 app.mount("/modelos", StaticFiles(directory=os.path.join(BASE_DIR, "modelos")), name="modelos")
 
 
+def _garantir_master(db: Session) -> None:
+    """Garante que o usuário master exista (útil quando o DB é recriado, ex.: Render free).
+    Configure MASTER_NAME, MASTER_EMAIL, MASTER_PASSWORD nas variáveis de ambiente."""
+    nome = os.getenv("MASTER_NAME", "").strip()
+    email = os.getenv("MASTER_EMAIL", "").strip().lower()
+    senha = os.getenv("MASTER_PASSWORD", "")
+    reset = os.getenv("MASTER_RESET_PASSWORD", "false").lower() == "true"
+    if not email or not senha:
+        return
+    existente = db.query(Usuario).filter(Usuario.email == email).first()
+    if existente:
+        if not existente.is_master:
+            existente.is_master = True
+        if reset:
+            existente.senha_hash = hash_senha(senha)
+        if nome and existente.nome != nome:
+            existente.nome = nome
+        db.commit()
+        return
+    usuario = Usuario(
+        nome=nome or "Master",
+        email=email,
+        senha_hash=hash_senha(senha),
+        is_master=True,
+        ativo=True,
+    )
+    db.add(usuario)
+    db.commit()
+
+
 @app.on_event("startup")
 def inicializar():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
-    if not get_config("ia_modo", db):
-        set_config("ia_modo", "online", db)
-    if not get_config("ia_nome", db):
-        set_config("ia_nome", IA_NAME, db)
-    db.close()
+    try:
+        if not get_config("ia_modo", db):
+            set_config("ia_modo", "online", db)
+        if not get_config("ia_nome", db):
+            set_config("ia_nome", IA_NAME, db)
+        _garantir_master(db)
+    finally:
+        db.close()
 
 
 # ============================================================================
