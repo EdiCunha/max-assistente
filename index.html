@@ -920,6 +920,7 @@ function initVoice() {
             }, 500);
         }
     };
+    bindVoiceUiHandlers();
 }
 
 /* ==================== MICROFONE ==================== */
@@ -958,16 +959,17 @@ document.getElementById("micBtn").addEventListener('click', () => {
     }
 });
 
-/* Resetar estado ao parar */
-recognition.onaudiostart = () => {
-    // Manter cor vermelha enquanto está ouvindo
-};
-
-recognition.onstop = () => {
-    document.getElementById('micBtn').title = 'Entrada por voz';
-    document.getElementById('micBtn').style.color = 'white';
-    // Marcos para permitir novo start
-};
+/* Resetar estado ao parar (protegido: recognition só existe após initVoice) */
+function bindVoiceUiHandlers() {
+    if (!recognition) return;
+    recognition.onaudiostart = () => {
+        // Manter cor vermelha enquanto está ouvindo
+    };
+    recognition.onstop = () => {
+        const btn = document.getElementById('micBtn');
+        if (btn) { btn.title = 'Entrada por voz'; btn.style.color = 'white'; }
+    };
+}
 
 /* ==================== CONEXÃO COM BACKEND MAX ==================== */
 
