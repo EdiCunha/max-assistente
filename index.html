@@ -1197,6 +1197,32 @@ function addFloatingMessage(tipo, titulo, texto, opts = {}) {
     el.appendChild(title);
     el.appendChild(close);
     el.appendChild(body);
+    // renderizar mídia gerada quando houver URL local
+    const m = (texto || '').match(/\/gerados\/arquivo\/[^\s)]+/);
+    if (m) {
+        const url = m[0];
+        if (/\.(png|jpg|jpeg|gif|webp)$/i.test(url)) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.style.maxWidth = '100%';
+            img.style.borderRadius = '10px';
+            img.style.marginTop = '8px';
+            body.appendChild(img);
+        } else if (/\.(mp4|webm)$/i.test(url)) {
+            const v = document.createElement('video');
+            v.src = url;
+            v.controls = true;
+            v.style.maxWidth = '100%';
+            v.style.marginTop = '8px';
+            body.appendChild(v);
+        } else {
+            const a = document.createElement('a');
+            a.href = url; a.textContent = 'Abrir arquivo'; a.target = '_blank';
+            a.style.color = '#9fd3ff';
+            body.appendChild(document.createElement('br'));
+            body.appendChild(a);
+        }
+    }
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
     if (opts.autoHideMs) {
@@ -1207,17 +1233,48 @@ function addFloatingMessage(tipo, titulo, texto, opts = {}) {
 
 let pendingFile = null;
 
+async function gerarMidia(tipo, prompt) {
+    const token = getAuthToken();
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const body = new URLSearchParams({ prompt });
+    const resp = await fetch(`${API_BASE}/gerar/${tipo}`, { method: 'POST', headers, body });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+        if (resp.status === 401) {
+            const overlay = document.getElementById('loginOverlay');
+            if (overlay) overlay.style.display = 'flex';
+            return 'Você precisa entrar na sua conta MAX para gerar mídia.';
+        }
+        const det = data?.detail;
+        const msg = det?.erro || det?.detail || JSON.stringify(det || data);
+        return `Não consegui gerar ${tipo}: ${msg}`;
+    }
+    return `Mídia gerada (${data.provider}). URL: ${data.url}`;
+}
+
 async function sendMessage(message, file=null) {
     const text = (message || '').trim();
     if (!text && !file) return;
     const label = file ? (text ? `${text}\n[Arquivo: ${file.name}]` : `[Arquivo: ${file.name}]`) : text;
     addFloatingMessage('user', 'Você', label);
 
-    const typingMsg = addFloatingMessage('ia', 'MAX', file ? 'Analisando arquivo...' : 'Digitando...');
+    const lower = text.toLowerCase();
+    const pedeImagem = !file && /(gerar|criar|gere|crie|faça|faca).*(imagem|foto|desenho|arte)/.test(lower);
+    const pedeVideo  = !file && /(gerar|criar|gere|crie|faça|faca).*(video|vídeo)/.test(lower);
+
+    const typingMsg = addFloatingMessage('ia', 'MAX', pedeImagem ? 'Gerando imagem...' : (pedeVideo ? 'Gerando vídeo...' : (file ? 'Analisando arquivo...' : 'Digitando...')));
     typingMsg.style.opacity = '0.85';
 
     try {
-        const resposta = await sendToMaxBackend(text, file);
+        let resposta;
+        if (pedeImagem) {
+            resposta = await gerarMidia('imagem', text);
+        } else if (pedeVideo) {
+            resposta = await gerarMidia('video', text);
+        } else {
+            resposta = await sendToMaxBackend(text, file);
+        }
         typingMsg.remove();
         addFloatingMessage('ia', 'MAX', resposta || 'Sem resposta.');
     } catch (err) {

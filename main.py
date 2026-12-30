@@ -627,6 +627,132 @@ def url_publica_segura(url: str) -> bool:
         return False
 
 
+HF_API_KEY = os.getenv("HUGGINGFACE_API_KEY", "").strip()
+CF_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CF_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+
+# Estado simples de último provedor que funcionou (memória do processo)
+_IMG_PROVIDER_ATIVO = None
+_VIDEO_PROVIDER_ATIVO = None
+
+
+def _provedores_imagem():
+    # ordem: melhores primeiro
+    return [
+        ("huggingface", bool(HF_API_KEY)),
+        ("cloudflare", bool(CF_ACCOUNT_ID and CF_API_TOKEN)),
+        ("pollinations", True),
+    ]
+
+
+def _provedores_video():
+    # ordem: melhores primeiro (opções grátis são limitadas para vídeo)
+    return [
+        ("huggingface", bool(HF_API_KEY)),
+        ("cloudflare", bool(CF_ACCOUNT_ID and CF_API_TOKEN)),
+        ("pollinations", False),  # não suporta vídeo
+    ]
+
+
+def _ordenar_provedores(ativo, itens):
+    nomes = [n for n, ok in itens if ok]
+    if ativo in nomes:
+        nomes.remove(ativo)
+        nomes.insert(0, ativo)
+    return nomes
+
+
+def gerar_imagem_fallback(prompt: str) -> dict:
+    global _IMG_PROVIDER_ATIVO
+    erros = []
+    for prov in _ordenar_provedores(_IMG_PROVIDER_ATIVO, _provedores_imagem()):
+        try:
+            if prov == "huggingface":
+                url = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+                r = requests.post(url, headers={"Authorization": f"Bearer {HF_API_KEY}"}, json={"inputs": prompt}, timeout=120)
+                if r.status_code == 429:
+                    erros.append("huggingface: limite/rate limit"); continue
+                r.raise_for_status()
+                if "image" in r.headers.get("content-type", ""):
+                    nome = f"img_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{os.urandom(3).hex()}.png"
+                    os.makedirs(os.path.join(UPLOAD_DIR, "gerados"), exist_ok=True)
+                    caminho = os.path.join(UPLOAD_DIR, "gerados", nome)
+                    with open(caminho, "wb") as f: f.write(r.content)
+                    _IMG_PROVIDER_ATIVO = prov
+                    return {"ok": True, "provider": prov, "arquivo": nome, "url": f"/gerados/arquivo/{nome}"}
+                erros.append(f"huggingface: resposta inesperada ({r.headers.get('content-type')})")
+            elif prov == "cloudflare":
+                url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+                r = requests.post(url, headers={"Authorization": f"Bearer {CF_API_TOKEN}"}, json={"prompt": prompt}, timeout=120)
+                if r.status_code == 429:
+                    erros.append("cloudflare: limite"); continue
+                r.raise_for_status()
+                ct = r.headers.get("content-type", "")
+                if "image" in ct:
+                    content = r.content
+                else:
+                    data = r.json()
+                    # alguns retornos vêm em base64
+                    b64 = (((data or {}).get("result") or {}).get("image"))
+                    if not b64:
+                        erros.append("cloudflare: resposta sem imagem"); continue
+                    import base64 as _b64
+                    content = _b64.b64decode(b64)
+                os.makedirs(os.path.join(UPLOAD_DIR, "gerados"), exist_ok=True)
+                nome = f"img_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{os.urandom(3).hex()}.png"
+                caminho = os.path.join(UPLOAD_DIR, "gerados", nome)
+                with open(caminho, "wb") as f: f.write(content)
+                _IMG_PROVIDER_ATIVO = prov
+                return {"ok": True, "provider": prov, "arquivo": nome, "url": f"/gerados/arquivo/{nome}"}
+            elif prov == "pollinations":
+                # sem chave, retorna imagem direto
+                from urllib.parse import quote
+                url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1024&nologo=true"
+                r = requests.get(url, timeout=120)
+                if r.status_code == 429:
+                    erros.append("pollinations: limite"); continue
+                r.raise_for_status()
+                os.makedirs(os.path.join(UPLOAD_DIR, "gerados"), exist_ok=True)
+                nome = f"img_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{os.urandom(3).hex()}.png"
+                caminho = os.path.join(UPLOAD_DIR, "gerados", nome)
+                with open(caminho, "wb") as f: f.write(r.content)
+                _IMG_PROVIDER_ATIVO = prov
+                return {"ok": True, "provider": prov, "arquivo": nome, "url": f"/gerados/arquivo/{nome}"}
+        except Exception as e:
+            erros.append(f"{prov}: {str(e)[:140]}")
+    return {"ok": False, "erro": "Nenhum provedor de imagem disponível no momento.", "detalhes": erros[:5]}
+
+
+def gerar_video_fallback(prompt: str) -> dict:
+    global _VIDEO_PROVIDER_ATIVO
+    erros = []
+    for prov in _ordenar_provedores(_VIDEO_PROVIDER_ATIVO, _provedores_video()):
+        try:
+            if prov == "huggingface":
+                # Tentativa em modelo de vídeo (pode variar por disponibilidade no free tier)
+                url = "https://router.huggingface.co/hf-inference/models/ali-vilab/text-to-video-ms-1.7b"
+                r = requests.post(url, headers={"Authorization": f"Bearer {HF_API_KEY}"}, json={"inputs": prompt}, timeout=180)
+                if r.status_code == 429:
+                    erros.append("huggingface: limite/rate limit"); continue
+                r.raise_for_status()
+                ct = r.headers.get("content-type", "")
+                if "video" in ct or "octet-stream" in ct:
+                    os.makedirs(os.path.join(UPLOAD_DIR, "gerados"), exist_ok=True)
+                    nome = f"vid_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}_{os.urandom(3).hex()}.mp4"
+                    caminho = os.path.join(UPLOAD_DIR, "gerados", nome)
+                    with open(caminho, "wb") as f: f.write(r.content)
+                    _VIDEO_PROVIDER_ATIVO = prov
+                    return {"ok": True, "provider": prov, "arquivo": nome, "url": f"/gerados/arquivo/{nome}"}
+                erros.append(f"huggingface: resposta inesperada ({ct})")
+            elif prov == "cloudflare":
+                # Cloudflare não oferece text-to-video gratuito equivalente estável; tenta e cai no fallback
+                erros.append("cloudflare: geração de vídeo não disponível neste plano/modelo")
+                continue
+        except Exception as e:
+            erros.append(f"{prov}: {str(e)[:140]}")
+    return {"ok": False, "erro": "Nenhum provedor de vídeo grátis disponível no momento (vídeo grátis é bem limitado).", "detalhes": erros[:5]}
+
+
 def buscar_web(consulta: str, limite: int = 5) -> str:
     """Busca rápida na web (DuckDuckGo HTML) para dar contexto à MAX."""
     import re as _re
@@ -2224,6 +2350,34 @@ def controle_status(usuario: Usuario = Depends(get_usuario_atual)) -> dict:
         "dispositivos_confiaveis": 0,  # Seria contado do banco/Redis
         "usuario_nome": usuario.nome,
     }
+
+
+# ============================================================================
+# GERAÇÃO DE MÍDIA (IMAGEM/VÍDEO) COM FALLBACK GRÁTIS
+# ============================================================================
+
+@app.post("/gerar/imagem")
+def gerar_imagem(prompt: str = Form(...), usuario: Usuario = Depends(get_usuario_atual)):
+    resultado = gerar_imagem_fallback(prompt)
+    if not resultado.get("ok"):
+        raise HTTPException(status_code=503, detail=resultado)
+    return resultado
+
+
+@app.post("/gerar/video")
+def gerar_video(prompt: str = Form(...), usuario: Usuario = Depends(get_usuario_atual)):
+    resultado = gerar_video_fallback(prompt)
+    if not resultado.get("ok"):
+        raise HTTPException(status_code=503, detail=resultado)
+    return resultado
+
+
+@app.get("/gerados/arquivo/{nome}")
+def servir_gerado(nome: str):
+    caminho = os.path.join(UPLOAD_DIR, "gerados", os.path.basename(nome))
+    if not os.path.exists(caminho):
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado")
+    return FileResponse(caminho)
 
 
 # ============================================================================
