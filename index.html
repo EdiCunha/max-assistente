@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aura IA - MAX JARVIS Edition</title>
+<title>MAX - Assistente Pessoal</title>
 
 <style>
 * {
@@ -61,7 +61,7 @@ body {
 .background::before { top: 30%; }
 .background::after { top: 60%; }
 
-/* ==================== IDENTIDADE AURA IA ==================== */
+/* ==================== IDENTIDADE MAX ==================== */
 
 .brand {
     position: fixed;
@@ -547,11 +547,11 @@ body {
 
 <div class="background"></div>
 
-<!-- IDENTIDADE AURA IA -->
+<!-- IDENTIDADE MAX -->
 <header class="brand">
     <div class="brand-icon">✧</div>
     <div>
-        <h1>Aura IA</h1>
+        <h1>MAX</h1>
         <div class="status">● Online</div>
     </div>
 </header>
@@ -1013,7 +1013,7 @@ function fallbackAnalysis(message) {
     
     // Saudação
     if (lower.includes('olá') || lower.includes('oi') || lower.includes('eai') || lower.includes('bom dia') || lower.includes('boa tarde') || lower.includes('boa noite')) {
-        return 'Olá! Tudo bem? Estou conectado como Aura IA, o assistente MAX JARVIS. Como posso ajudar você hoje?';
+        return 'Olá! Tudo bem? Estou conectado como MAX, seu assistente pessoal. Como posso ajudar você hoje?';
     }
     
     // Como vai
@@ -1034,12 +1034,12 @@ function fallbackAnalysis(message) {
     
     // Quem você é
     if (lower.includes('quem é você') || lower.includes('qual seu nome') || lower.includes('sou o MAX')) {
-        return 'Sou a Aura IA, o assistente pessoal estilo JARVIS do MAX JARVIS Edition. Fui criado por pesquisadores da NVIDIA. Posso ajudar com uma ampla variedade de tarefas, desde responder perguntas e criativo até programação e muito mais.';
+        return 'Sou o MAX, seu assistente pessoal. Posso ajudar com uma ampla variedade de tarefas, desde responder perguntas até programação e muito mais.';
     }
     
     // Despedida
     if (lower.includes('tchau') || lower.includes('até mais') || lower.includes('até logo') || lower.includes('bye')) {
-        return 'Até logo! Tenha um ótimo dia. Quando precisar, estarei aqui. Aura IA, fora.';
+        return 'Até logo! Tenha um ótimo dia. Quando precisar, estarei aqui. MAX, fora.';
     }
     
     // Toggle modo offline/online
@@ -1069,7 +1069,7 @@ function sendMessage(message) {
     // Mostrar que está "digitando"
     const typingMsg = document.createElement('div');
     typingMsg.className = 'message ia';
-    typingMsg.textContent = 'Aura IA...';
+    typingMsg.textContent = 'MAX...';
     typingMsg.style.opacity = '0.8';
     typingMsg.style.fontStyle = 'italic';
     messages.appendChild(typingMsg);
@@ -1208,7 +1208,7 @@ setInterval(() => {
 /* ==================== EXPORTAÇÃO PARA WINDOW ==================== */
 
 // Tornar funções disponíveis globalmente se necessário
-window.AuraIA = {
+window.MAX_UI = {
     toggleSidebar: () => sidebar.classList.toggle('open'),
     sendMessage: sendMessage,
     checkStatus: checkBackendStatus,
