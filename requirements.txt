@@ -10,3 +10,7 @@ bcrypt
 python-multipart
 pyotp
 sqlalchemy
+google-auth-oauthlib
+google-auth
+google-api-python-client
+twilio

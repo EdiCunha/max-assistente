@@ -833,6 +833,22 @@ body {
         <span class="menu-icon">𔔩</span> Notificações <span id="badgeNotificacoes" class="badge-notif">0</span>
     </div>
 
+    <div class="menu-item" id="menuContas">
+        <span class="menu-icon">🔗</span> Contas Externas
+    </div>
+
+    <div class="menu-item" id="menuGoogleCalendar">
+        <span class="menu-icon">📆</span> Google Calendar
+    </div>
+
+    <div class="menu-item" id="menuEmail">
+        <span class="menu-icon">📧</span> Enviar E-mail
+    </div>
+
+    <div class="menu-item" id="menuWhatsapp">
+        <span class="menu-icon">💬</span> WhatsApp
+    </div>
+
 </nav>
 
 <!-- Trigger do sidebar -->
@@ -987,6 +1003,100 @@ body {
     <div class="painel-conteudo">
         <ul id="listaNotificacoes" style="margin-top:10px; list-style:none; padding:0;"></ul>
         <div id="msgNotif" style="margin-top:10px;"></div>
+    </div>
+</section>
+
+<!-- SEÇÃO CONTAS EXTERNAS -->
+<section id="secaoContas" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>🔗 Contas Externas</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoContas')">×</button>
+    </div>
+    <div class="painel-conteudo">
+        <form id="formConta" onsubmit="conectarConta(event)">
+            <label>Provedor</label>
+            <select id="contaProvedor" required>
+                <option value="google_calendar">Google Calendar</option>
+                <option value="smtp">E-mail (SMTP)</option>
+                <option value="twilio_whatsapp">WhatsApp (Twilio)</option>
+            </select>
+            <label>E-mail (opcional)</label>
+            <input type="email" id="contaEmail" placeholder="seu@email.com" />
+            <label>Token / Chave de acesso</label>
+            <input type="text" id="contaToken" placeholder="Access token ou chave API" />
+            <label>Configuração extra (JSON)</label>
+            <textarea id="contaConfig" rows="3" placeholder='{"host":"smtp.gmail.com","porta":"587","usuario":"seu@gmail.com","senha":"sua-senha-de-app"}'></textarea>
+            <button type="submit" class="btn-salvar">Conectar Conta</button>
+        </form>
+        <div id="msgConta" style="margin-top:10px;"></div>
+        <h3 style="margin-top:15px;">Contas conectadas</h3>
+        <ul id="listaContas" style="list-style:none;padding:0;"></ul>
+    </div>
+</section>
+
+<!-- SEÇÃO GOOGLE CALENDAR -->
+<section id="secaoGoogleCalendar" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>📆 Google Calendar</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoGoogleCalendar')">×</button>
+        <a id="linkConectarGoogle" href="#" target="_blank" style="margin-left:auto;color:#00d0ff;text-decoration:underline;font-size:13px;">Conectar Google Calendar</a>
+    </div>
+    <div class="painel-conteudo">
+        <form id="formGoogleEvento" onsubmit="criarEventoGoogle(event)">
+            <label>Título</label>
+            <input type="text" id="gcTitulo" placeholder="Reunião importante" required />
+            <label>Descrição</label>
+            <input type="text" id="gcDescricao" placeholder="O que vai acontecer?" />
+            <label>Início</label>
+            <input type="datetime-local" id="gcInicio" required />
+            <label>Fim</label>
+            <input type="datetime-local" id="gcFim" />
+            <label>Local</label>
+            <input type="text" id="gcLocal" placeholder="Sala / Online" />
+            <button type="submit" class="btn-salvar">Criar Evento no Google</button>
+        </form>
+        <div id="msgGc" style="margin-top:10px;"></div>
+        <h3 style="margin-top:15px;">Próximos eventos</h3>
+        <ul id="listaEventosGoogle" style="list-style:none;padding:0;"></ul>
+        <div style="margin-top:10px;"><button class="btn-salvar" onclick="carregarEventosGoogle()" style="width:auto;padding:8px 16px;font-size:13px;">Atualizar lista</button></div>
+    </div>
+</section>
+
+<!-- SEÇÃO E-MAIL -->
+<section id="secaoEmail" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>📧 Enviar E-mail</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoEmail')">×</button>
+    </div>
+    <div class="painel-conteudo">
+        <form id="formEmail" onsubmit="enviarEmail(event)">
+            <label>Para</label>
+            <input type="email" id="emailPara" placeholder="destinatario@email.com" required />
+            <label>Assunto</label>
+            <input type="text" id="emailAssunto" placeholder="Assunto do e-mail" required />
+            <label>Corpo</label>
+            <textarea id="emailCorpo" rows="4" placeholder="Escreva sua mensagem..."></textarea>
+            <button type="submit" class="btn-salvar">Enviar E-mail</button>
+        </form>
+        <div id="msgEmail" style="margin-top:10px;"></div>
+    </div>
+</section>
+
+<!-- SEÇÃO WHATSAPP -->
+<section id="secaoWhatsapp" class="painel-flutuante" style="display:none;">
+    <div class="painel-cabecalho">
+        <h2>💬 WhatsApp</h2>
+        <button class="btn-fechar" onclick="alternarSecao('secaoWhatsapp')">×</button>
+    </div>
+    <div class="painel-conteudo">
+        <form id="formWhatsapp" onsubmit="enviarWhatsapp(event)">
+            <label>Para (com código do país, ex: +5511999999999)</label>
+            <input type="text" id="wpPara" placeholder="+5511999999999" required />
+            <label>Mensagem</label>
+            <textarea id="wpMensagem" rows="4" placeholder="Olá! Esta é a MAX enviando esta mensagem..."></textarea>
+            <button type="submit" class="btn-salvar">Enviar WhatsApp</button>
+        </form>
+        <div id="msgWp" style="margin-top:10px;"></div>
     </div>
 </section>
 
@@ -1957,6 +2067,201 @@ document.getElementById('menuNotificacoes')?.addEventListener('click', () => {
     if (window.innerWidth < 800) sidebar.classList.remove('open');
 });
 
+/* ==================== CONTAS EXTERNAS, GOOGLE CALENDAR, E-MAIL, WHATSAPP ==================== */
+
+async function carregarContas() {
+    try {
+        const resp = await apiFetch('/contas-externas');
+        const ul = document.getElementById('listaContas');
+        ul.innerHTML = '';
+        if (!resp.ok) return;
+        const contas = await resp.json();
+        for (const c of contas) {
+            const li = document.createElement('li');
+            li.style.padding = '8px 12px';
+            li.style.borderBottom = '1px solid rgba(255,255,255,.06)';
+            li.style.display = 'flex';
+            li.style.justifyContent = 'space-between';
+            li.style.alignItems = 'center';
+            li.innerHTML = `
+                <div>
+                    <strong>${c.provedor}</strong>
+                    ${c.email ? '<br><small style="color:#9fd3ff;">' + c.email + '</small>' : ''}
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn-tarefa-acao" style="color:#ff6b6b;" onclick="desconectarConta(${c.id})">Desconectar</button>
+                </div>
+            `;
+            ul.appendChild(li);
+        }
+        // Atualizar link de conexão Google
+        const link = document.getElementById('linkConectarGoogle');
+        if (link) {
+            const temGoogle = contas.some(c => c.provedor === 'google_calendar');
+            link.textContent = temGoogle ? 'Google Calendar conectado ✓' : 'Conectar Google Calendar';
+            link.href = temGoogle ? '#' : '/google/calendar/url';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function conectarConta(event) {
+    event.preventDefault();
+    const provedor = document.getElementById('contaProvedor').value;
+    const email = document.getElementById('contaEmail').value.trim();
+    const token = document.getElementById('contaToken').value.trim();
+    const config = document.getElementById('contaConfig').value.trim();
+    const fd = new FormData();
+    fd.append('provedor', provedor);
+    if (email) fd.append('email', email);
+    if (token) fd.append('access_token', token);
+    if (config) fd.append('configuracao_extra', config);
+    try {
+        const resp = await apiFetch('/contas-externas', { method: 'POST', body: fd });
+        const box = document.getElementById('msgConta');
+        if (resp.ok) {
+            box.style.color = '#00ff88';
+            box.textContent = 'Conta conectada com sucesso.';
+            document.getElementById('formConta').reset();
+            carregarContas();
+        } else {
+            box.style.color = '#ff6b6b';
+            box.textContent = 'Erro ao conectar conta.';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function desconectarConta(id) {
+    if (!confirm('Desconectar esta conta?')) return;
+    await apiFetch(`/contas-externas/${id}`, { method: 'DELETE' });
+    carregarContas();
+}
+
+async function carregarEventosGoogle() {
+    try {
+        const resp = await apiFetch('/google/calendar/eventos');
+        const ul = document.getElementById('listaEventosGoogle');
+        ul.innerHTML = '';
+        if (!resp.ok) {
+            if (resp.status === 400) {
+                ul.innerHTML = '<li style="color:#ff6b6b;">Google Calendar não conectado. Use o link acima para conectar.</li>';
+            }
+            return;
+        }
+        const eventos = await resp.json();
+        if (!eventos || eventos.length === 0) {
+            ul.innerHTML = '<li style="color:#9fd3ff;">Nenhum evento próximo.</li>';
+            return;
+        }
+        for (const e of eventos) {
+            const li = document.createElement('li');
+            li.style.padding = '8px 12px';
+            li.style.borderBottom = '1px solid rgba(255,255,255,.06)';
+            li.innerHTML = `
+                <strong>${e.titulo}</strong><br>
+                <small style="color:#9fd3ff;">${e.inicio || ''} ${e.local ? '| ' + e.local : ''}</small>
+                ${e.descricao ? '<br><small>' + e.descricao + '</small>' : ''}
+            `;
+            ul.appendChild(li);
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function criarEventoGoogle(event) {
+    event.preventDefault();
+    const titulo = document.getElementById('gcTitulo').value.trim();
+    const descricao = document.getElementById('gcDescricao').value.trim();
+    const inicio = document.getElementById('gcInicio').value;
+    const fim = document.getElementById('gcFim').value;
+    const local = document.getElementById('gcLocal').value.trim();
+    if (!titulo || !inicio) return;
+    const fd = new FormData();
+    fd.append('titulo', titulo);
+    if (descricao) fd.append('descricao', descricao);
+    fd.append('inicio', inicio);
+    if (fim) fd.append('fim', fim);
+    if (local) fd.append('local', local);
+    try {
+        const resp = await apiFetch('/google/calendar/evento', { method: 'POST', body: fd });
+        const box = document.getElementById('msgGc');
+        if (resp.ok) {
+            box.style.color = '#00ff88';
+            box.textContent = 'Evento criado no Google Calendar!';
+            document.getElementById('formGoogleEvento').reset();
+            carregarEventosGoogle();
+        } else {
+            box.style.color = '#ff6b6b';
+            box.textContent = 'Erro ao criar evento.';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function enviarEmail(event) {
+    event.preventDefault();
+    const para = document.getElementById('emailPara').value.trim();
+    const assunto = document.getElementById('emailAssunto').value.trim();
+    const corpo = document.getElementById('emailCorpo').value.trim();
+    if (!para || !assunto || !corpo) return;
+    const fd = new FormData();
+    fd.append('para', para);
+    fd.append('assunto', assunto);
+    fd.append('corpo', corpo);
+    try {
+        const resp = await apiFetch('/email/enviar', { method: 'POST', body: fd });
+        const box = document.getElementById('msgEmail');
+        if (resp.ok) {
+            box.style.color = '#00ff88';
+            box.textContent = 'E-mail enviado com sucesso.';
+            document.getElementById('formEmail').reset();
+        } else {
+            box.style.color = '#ff6b6b';
+            box.textContent = 'Erro ao enviar e-mail.';
+        }
+    } catch (e) { console.error(e); }
+}
+
+async function enviarWhatsapp(event) {
+    event.preventDefault();
+    const para = document.getElementById('wpPara').value.trim();
+    const mensagem = document.getElementById('wpMensagem').value.trim();
+    if (!para || !mensagem) return;
+    const fd = new FormData();
+    fd.append('para', para);
+    fd.append('mensagem', mensagem);
+    try {
+        const resp = await apiFetch('/whatsapp/enviar', { method: 'POST', body: fd });
+        const box = document.getElementById('msgWp');
+        if (resp.ok) {
+            box.style.color = '#00ff88';
+            box.textContent = 'WhatsApp enviado com sucesso.';
+            document.getElementById('formWhatsapp').reset();
+        } else {
+            box.style.color = '#ff6b6b';
+            box.textContent = 'Erro ao enviar WhatsApp.';
+        }
+    } catch (e) { console.error(e); }
+}
+
+/* ==================== LISTENERS DOS NOVOS MENUS ==================== */
+
+document.getElementById('menuContas')?.addEventListener('click', () => {
+    alternarSecao('secaoContas');
+    carregarContas();
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+document.getElementById('menuGoogleCalendar')?.addEventListener('click', () => {
+    alternarSecao('secaoGoogleCalendar');
+    carregarEventosGoogle();
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+document.getElementById('menuEmail')?.addEventListener('click', () => {
+    alternarSecao('secaoEmail');
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+document.getElementById('menuWhatsapp')?.addEventListener('click', () => {
+    alternarSecao('secaoWhatsapp');
+    if (window.innerWidth < 800) sidebar.classList.remove('open');
+});
+
 /* ==================== EXPORTAÇÃO PARA WINDOW ==================== */
 
 // Tornar funções disponíveis globalmente se necessário
@@ -1970,7 +2275,9 @@ window.MAX_UI = {
     listarTarefas,
     carregarEventos,
     carregarNotificacoes,
-    carregarNaoLidas
+    carregarNaoLidas,
+    carregarContas,
+    carregarEventosGoogle,
 };
 
 </script>

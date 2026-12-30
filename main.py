@@ -312,6 +312,33 @@ class Notification(Base):
     data_leitura = Column(DateTime, nullable=True)
 
 
+class ExternalAccount(Base):
+    """Contas externas conectadas (Google, SMTP, WhatsApp/Twilio)."""
+    __tablename__ = "external_accounts"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    provedor = Column(String(50), nullable=False)  # google_calendar, smtp, twilio_whatsapp
+    email = Column(String(200), nullable=True)
+    access_token = Column(Text, nullable=True)     # criptografado em produção
+    refresh_token = Column(Text, nullable=True)
+    token_expira_em = Column(DateTime, nullable=True)
+    configuracao_extra = Column(Text, nullable=True)  # JSON com SMTP host/port, Twilio sid, etc.
+    ativo = Column(Boolean, default=True)
+    criado_em = Column(DateTime, default=datetime.utcnow)
+    atualizado_em = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class EventoSincronizado(Base):
+    """Rastreia eventos sincronizados com o Google Calendar para não duplicar."""
+    __tablename__ = "eventos_sincronizados"
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    evento_local_id = Column(Integer, ForeignKey("events.id"), nullable=True)
+    evento_google_id = Column(String(200), nullable=True)
+    provedor = Column(String(50), default="google_calendar")
+    ultimo_sync = Column(DateTime, default=datetime.utcnow)
+
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -2792,6 +2819,308 @@ def marcar_todas_lidas(usuario: Usuario = Depends(get_usuario_atual), db: Sessio
     )
     db.commit()
     return {"mensagem": "Todas as notificações marcadas como lidas"}
+
+
+
+# ============================================================================
+# INTEGRAÇÕES EXTERNAS (GOOGLE CALENDAR, E-MAIL, WHATSAPP)
+# ============================================================================
+
+# --- Contas externas conectadas ---
+@app.get("/contas-externas")
+def listar_contas_externas(usuario: Usuario = Depends(get_usuario_atual), db: Session = Depends(get_db)):
+    itens = db.query(ExternalAccount).filter(ExternalAccount.usuario_id == usuario.id, ExternalAccount.ativo == True).all()
+    return [
+        {
+            "id": c.id,
+            "provedor": c.provedor,
+            "email": c.email,
+            "ativo": c.ativo,
+            "configurado": bool(c.access_token or c.configuracao_extra),
+        }
+        for c in itens
+    ]
+
+
+@app.post("/contas-externas")
+def conectar_conta_externa(
+    provedor: str = Form(...),
+    email: str = Form(None),
+    access_token: str = Form(None),
+    refresh_token: str = Form(None),
+    configuracao_extra: str = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    existente = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario.id,
+        ExternalAccount.provedor == provedor,
+    ).first()
+    if existente:
+        existente.email = email or existente.email
+        if access_token: existente.access_token = access_token
+        if refresh_token: existente.refresh_token = refresh_token
+        if configuracao_extra: existente.configuracao_extra = configuracao_extra
+        existente.ativo = True
+        db.commit()
+        return {"mensagem": f"Conta {provedor} atualizada com sucesso"}
+    conta = ExternalAccount(
+        usuario_id=usuario.id,
+        provedor=provedor,
+        email=email,
+        access_token=access_token,
+        refresh_token=refresh_token,
+        configuracao_extra=configuracao_extra,
+        ativo=True,
+    )
+    db.add(conta)
+    db.commit()
+    return {"mensagem": f"Conta {provedor} conectada com sucesso"}
+
+
+@app.delete("/contas-externas/{conta_id}")
+def desconectar_conta_externa(
+    conta_id: int,
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    conta = db.query(ExternalAccount).filter(ExternalAccount.id == conta_id, ExternalAccount.usuario_id == usuario.id).first()
+    if not conta:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    conta.ativo = False
+    db.commit()
+    return {"mensagem": "Conta desconectada"}
+
+
+# --- Google Calendar: URL de autorização OAuth ---
+@app.get("/google/calendar/url")
+def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
+    if not client_id:
+        raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID não configurado no servidor")
+    scope = "https://www.googleapis.com/auth/calendar"
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com/google/calendar/callback")
+    auth_url = (
+        "https://accounts.google.com/o/oauth2/v2/auth?"
+        f"client_id={client_id}&"
+        f"redirect_uri={redirect_uri}&"
+        f"response_type=code&"
+        f"scope={scope}&"
+        f"access_type=offline&"
+        f"prompt=consent&"
+        f"state={usuario.id}"
+    )
+    return {"auth_url": auth_url}
+
+
+# --- Google Calendar: callback OAuth (recebe código e troca por tokens) ---
+@app.get("/google/calendar/callback")
+def google_calendar_callback(code: str, state: str, db: Session = Depends(get_db)):
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com/google/calendar/callback")
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=400, detail="Credenciais do Google não configuradas")
+    try:
+        token_resp = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+            },
+            timeout=30,
+        )
+        token_resp.raise_for_status()
+        tokens = token_resp.json()
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Erro ao trocar código por token: {str(e)}")
+
+    usuario_id = int(state)
+    conta = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario_id,
+        ExternalAccount.provedor == "google_calendar",
+    ).first()
+    if conta:
+        conta.access_token = tokens.get("access_token")
+        conta.refresh_token = tokens.get("refresh_token")
+        if tokens.get("expires_in"):
+            from datetime import timedelta
+            conta.token_expira_em = datetime.utcnow() + timedelta(seconds=int(tokens["expires_in"]))
+        conta.ativo = True
+    else:
+        conta = ExternalAccount(
+            usuario_id=usuario_id,
+            provedor="google_calendar",
+            access_token=tokens.get("access_token"),
+            refresh_token=tokens.get("refresh_token"),
+            token_expira_em=datetime.utcnow() + timedelta(seconds=int(tokens.get("expires_in", 3600))),
+            ativo=True,
+        )
+        db.add(conta)
+    db.commit()
+    return {"mensagem": "Google Calendar conectado com sucesso"}
+
+
+# --- Google Calendar: obter serviço autenticado ---
+def _get_google_calendar_service(usuario_id: int, db: Session):
+    conta = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario_id,
+        ExternalAccount.provedor == "google_calendar",
+        ExternalAccount.ativo == True,
+    ).first()
+    if not conta or not conta.access_token:
+        raise HTTPException(status_code=400, detail="Google Calendar não conectado. Acesse /perfil para conectar.")
+    try:
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+    except Exception:
+        raise HTTPException(status_code=500, detail="Bibliotecas do Google não instaladas no servidor")
+    creds = Credentials(
+        token=conta.access_token,
+        refresh_token=conta.refresh_token,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=os.getenv("GOOGLE_CLIENT_ID"),
+        client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    )
+    service = build("calendar", "v3", credentials=creds)
+    return service, conta
+
+
+# --- Google Calendar: listar eventos da agenda do usuário ---
+@app.get("/google/calendar/eventos")
+def google_calendar_listar_eventos(
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+    max_resultados: int = 10,
+):
+    service, _ = _get_google_calendar_service(usuario.id, db)
+    agora = datetime.utcnow().isoformat() + "Z"
+    events_result = service.events().list(
+        calendarId="primary",
+        timeMin=agora,
+        maxResults=max_resultados,
+        singleEvents=True,
+        orderBy="startTime",
+    ).execute()
+    eventos = events_result.get("items", [])
+    return [
+        {
+            "id": e.get("id"),
+            "titulo": e.get("summary", "Sem título"),
+            "descricao": e.get("description", ""),
+            "inicio": e.get("start", {}).get("dateTime", e.get("start", {}).get("date")),
+            "fim": e.get("end", {}).get("dateTime", e.get("end", {}).get("date")),
+            "local": e.get("location", ""),
+        }
+        for e in eventos
+    ]
+
+
+# --- Google Calendar: criar evento na agenda do usuário ---
+@app.post("/google/calendar/evento")
+def google_calendar_criar_evento(
+    titulo: str = Form(...),
+    descricao: str = Form(None),
+    inicio: str = Form(...),
+    fim: str = Form(None),
+    local: str = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    service, _ = _get_google_calendar_service(usuario.id, db)
+    corpo = {
+        "summary": titulo,
+        "description": descricao or "",
+        "start": {"dateTime": inicio, "timeZone": "America/Sao_Paulo"},
+        "end": {"dateTime": fim or inicio, "timeZone": "America/Sao_Paulo"},
+    }
+    if local:
+        corpo["location"] = local
+    evento = service.events().insert(calendarId="primary", body=corpo).execute()
+    return {"mensagem": "Evento criado no Google Calendar", "id": evento.get("id"), "link": evento.get("htmlLink")}
+
+
+# --- E-mail via SMTP ---
+@app.post("/email/enviar")
+def email_enviar(
+    para: str = Form(...),
+    assunto: str = Form(...),
+    corpo: str = Form(...),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    conta = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario.id,
+        ExternalAccount.provedor == "smtp",
+        ExternalAccount.ativo == True,
+    ).first()
+    if not conta or not conta.configuracao_extra:
+        raise HTTPException(status_code=400, detail="Conta de e-mail SMTP não configurada. Conecte em /perfil.")
+    import json as _json
+    cfg = _json.loads(conta.configuracao_extra) if conta.configuracao_extra else {}
+    host = cfg.get("host") or os.getenv("SMTP_HOST", "")
+    porta = int(cfg.get("porta") or os.getenv("SMTP_PORT", "587"))
+    usuario_smtp = cfg.get("usuario") or os.getenv("SMTP_USER", "")
+    senha = cfg.get("senha") or os.getenv("SMTP_PASS", "")
+    use_tls = str(cfg.get("use_tls") or os.getenv("SMTP_TLS", "true")).lower() == "true"
+    if not host or not usuario_smtp or not senha:
+        raise HTTPException(status_code=400, detail="SMTP incompleto. Configure host, usuário e senha.")
+    try:
+        import smtplib
+        from email.mime.text import MIMEText
+        from email.mime.multipart import MIMEMultipart
+        msg = MIMEMultipart()
+        msg["From"] = usuario_smtp
+        msg["To"] = para
+        msg["Subject"] = assunto
+        msg.attach(MIMEText(corpo, "plain", "utf-8"))
+        server = smtplib.SMTP(host, porta, timeout=30)
+        if use_tls:
+            server.starttls()
+        server.login(usuario_smtp, senha)
+        server.sendmail(usuario_smtp, para, msg.as_string())
+        server.quit()
+        return {"mensagem": "E-mail enviado com sucesso"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao enviar e-mail: {str(e)}")
+
+
+# --- WhatsApp (estrutura pronta para Twilio ou similar) ---
+@app.post("/whatsapp/enviar")
+def whatsapp_enviar(
+    para: str = Form(...),
+    mensagem: str = Form(...),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    conta = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario.id,
+        ExternalAccount.provedor == "twilio_whatsapp",
+        ExternalAccount.ativo == True,
+    ).first()
+    if not conta or not conta.configuracao_extra:
+        raise HTTPException(status_code=400, detail="Conta WhatsApp não configurada. Conecte em /perfil.")
+    import json as _json
+    cfg = _json.loads(conta.configuracao_extra) if conta.configuracao_extra else {}
+    account_sid = cfg.get("account_sid") or os.getenv("TWILIO_ACCOUNT_SID", "")
+    auth_token = cfg.get("auth_token") or os.getenv("TWILIO_AUTH_TOKEN", "")
+    from_number = cfg.get("from_number") or os.getenv("TWILIO_FROM", "")
+    if not account_sid or not auth_token or not from_number:
+        raise HTTPException(status_code=400, detail="Twilio incompleto. Configure account_sid, auth_token e from_number.")
+    try:
+        from twilio.rest import Client
+        client = Client(account_sid, auth_token)
+        msg = client.messages.create(
+            body=mensagem,
+            from_=f"whatsapp:{from_number}",
+            to=f"whatsapp:{para}",
+        )
+        return {"mensagem": "WhatsApp enviado", "sid": msg.sid}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao enviar WhatsApp: {str(e)}")
 
 
 # ============================================================================
