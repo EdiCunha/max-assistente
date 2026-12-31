@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 from datetime import datetime, timedelta
 from typing import List, Optional
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, Request
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
@@ -2899,7 +2899,7 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
     if not client_id:
         raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID não configurado no servidor")
     scope = "https://www.googleapis.com/auth/calendar"
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com/google/calendar/callback")
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com")
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth?"
         f"client_id={client_id}&"
@@ -2914,11 +2914,15 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
 
 
 # --- Google Calendar: callback OAuth (recebe código e troca por tokens) ---
-@app.get("/google/calendar/callback")
-def google_calendar_callback(code: str, state: str, db: Session = Depends(get_db)):
+@app.get("/")
+def google_calendar_callback(request: Request, code: str = None, state: str = None, db: Session = Depends(get_db)):
+    if not code or not state:
+        # GET / sem os parametros de callback do OAuth -> servir o frontend (index.html)
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse(url="/index.html", status_code=307)
     client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com/google/calendar/callback")
+    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com")
     if not client_id or not client_secret:
         raise HTTPException(status_code=400, detail="Credenciais do Google não configuradas")
     try:
