@@ -2901,7 +2901,7 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
     if not client_id:
         raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID não configurado no servidor")
     scope = "https://www.googleapis.com/auth/calendar"
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com")
+    redirect_uri = "https://max-assistente.onrender.com"
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth?"
         f"client_id={client_id}&"
@@ -2919,7 +2919,7 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
 def _processar_callback_google(code: str, state: str, db: Session):
     client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com")
+    redirect_uri = "https://max-assistente.onrender.com"
     if not client_id or not client_secret:
         raise HTTPException(status_code=400, detail="Credenciais do Google não configuradas")
     try:
