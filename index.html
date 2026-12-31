@@ -3263,6 +3263,8 @@ function sendChatMessage() {
         
         if (data.resposta) {
             addFloatingMessage('ia', 'MAX', data.resposta);
+            // Falar a resposta (TTS)
+            try { speak(data.resposta.replace(/https?:\/\/\S+/g, '').slice(0, 600)); } catch(e) {}
             // Registrar interação
             logInteraction('resposta', data.resposta.substring(0, 100));
         } else {
