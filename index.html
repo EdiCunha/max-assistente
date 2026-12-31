@@ -839,6 +839,534 @@ body {
 /* ==================== ANIMAÇÕES DO SIDEBAR ==================== */
 
 </style>
+/* ==================== INICIALIZAÇÃO DO CHAT BOX ==================== */
+
+// Estado do chat box
+let chatBox = document.getElementById('chatBox');
+let isDragging = false;
+let offsetX, offsetY;
+let originalWidth, originalHeight;
+
+// Elementos do chat box
+const chatBox = document.getElementById('chatBox');
+const header = document.querySelector('#chatBox .header');
+const messages = document.getElementById('chatBox').querySelector('.messages');
+const chatBar = document.getElementById('chatBox').querySelector('.chat-bar');
+const input = document.getElementById('messageInput');
+const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+const dragHandle = document.getElementById('chatBox').querySelector('.drag-handle');
+const maximizeBtn = document.querySelector('#chatBox .header .maximize-btn');
+const minimizeBtn = document.querySelector('#chatBox .header .maximize-btn'); // reuse
+const closeBtn = document.querySelector('#chatBox .header .close-btn');
+
+// Verificar se o chat box existe (para páginas que podem não ter ele)
+if (!chatBox) {
+    // Criar chat box se não existir (será adicionado pelo HTML ou pode ser criado dinamicamente)
+    console.log('Chat box não encontrado - criando dinamicamente');
+    // O chat box será adicionado pelo HTML existente
+}
+
+// Elementos do menu de usuário
+const userMenu = document.createElement('div');
+userMenu.id = 'userMenu';
+userMenu.className = 'user-menu';
+userMenu.innerHTML = \`
+    <h4>Perfil de Acesso</h4>
+    <div class="access-level master" id="accessMaster">Master</div>
+    <div class="access-level admin" id="accessAdmin">Admin</div>
+    <div class="access-level guest" id="accessGuest">Convidado</div>
+    <button class="btn-block admin" onclick="setAccess('admin')">Promover Admin</button>
+    <button class="btn-block guest" onclick="setAccess('guest')">Conceder Acesso Convidado</button>
+    <div class="info" id="userInfo">Carregando perfil...</div>
+\`;
+
+// Verificar se o usuário é master (verificar no localStorage ou cookie)
+const isMaster = localStorage.getItem('max_is_master') === 'true';
+const userName = localStorage.getItem('max_user_name') || 'Convidado';
+
+if (isMaster) {
+    userMenu.style.display = 'block';
+    document.getElementById('accessMaster').style.borderLeft = '3px solid #00ff00';
+    document.getElementById('userInfo').innerHTML = \`Master: \${userName}\`;
+} else {
+    document.getElementById('userInfo').innerHTML = \`Convidado: \${userName}\`;
+    // Convidados têm acesso limitado
+    const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+    if (sendBtn) sendBtn.disabled = true;
+    const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+    if (micBtn) micBtn.disabled = true;
+}
+
+// Adicionar menu à página
+document.body.appendChild(userMenu);
+
+// Variável para rastrear se o usuário tem permissão para alterar configurações
+let userCanModify = isMaster;
+
+// Função para definir nível de acesso
+function setAccess(level) {
+    if (!isMaster) {
+        alert('Apenas o master pode alterar permissões.');
+        return;
+    }
+    // Lógica para promover/rebaixar usuários
+    const levels = ['master', 'admin', 'guest'];
+    const idx = levels.indexOf(level);
+    // Resetar todos
+    document.querySelectorAll('.access-level').forEach(el => {
+        el.style.borderLeft = '3px solid #333';
+        el.classList.remove('master', 'admin', 'guest');
+    });
+    // Destacar o selecionado
+    if (levels[idx]) {
+        document.querySelector(\`.access-level.\${levels[idx]}\`).style.borderLeft = '3px solid ' + (level === 'master' ? '#00ff00' : level === 'admin' ? '#ffd700' : '#ff6b6b');
+        document.querySelector(\`.access-level.\${levels[idx]}\`).classList.add(level);
+    }
+}
+
+// Função para logar interações
+function logInteraction(acao, detalhes = '') {
+    if (!isMaster) return; // Apenas master pode visualizar logs completos
+    
+    const logEntry = {
+        timestamp: new Date().toISOString(),
+        user: userName,
+        acao: acao,
+        detalhes: detalhes
+    };
+    
+    // Adicionar à interface de log (se aberto)
+    const logOverlay = document.getElementById('logOverlay');
+    if (logOverlay && logOverlay.classList.contains('visible')) {
+        const logBox = logOverlay.querySelector('.log-box');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = \`<span class="timestamp">\${new Date().toLocaleTimeString()}</span>\<span class="action">\${acao}</span>\<span class="user">\${userName}</span>\<span class="detalhes">\${detalhes}</span>\`;
+        logBox.appendChild(entry);
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+    
+    // Salvar no localStorage (apenas master)
+    let logs = JSON.parse(localStorage.getItem('max_logs') || '[]');
+    logs.unshift(logEntry); // Adicionar no início
+    if (logs.length > 500) logs = logs.slice(0, 500); // Manter máximo 500 entradas
+    localStorage.setItem('max_logs', JSON.stringify(logs));
+}
+
+// Fechar chat box
+closeBtn.addEventListener('click', () => {
+    chatBox.style.display = 'none';
+});
+
+// Maximizar/Normalizar
+let maximado = false;
+maximizeBtn.addEventListener('click', () => {
+    maximado = !maximado;
+    chatBox.classList.toggle('maximized', maximado);
+    if (maximado) {
+        maximizeBtn.textContent = '❒';
+        // Salvar dimensões originais
+        originalWidth = chatBox.offsetWidth;
+        originalHeight = chatBox.offsetHeight;
+    } else {
+        maximizeBtn.textContent = '⛶';
+    }
+});
+
+// Arrastar o chat box
+header.addEventListener('mousedown', (e) => {
+    if (!maximado) {
+        isDragging = true;
+        offsetX = e.clientX - chatBox.offsetLeft;
+        offsetY = e.clientY - chatBox.offsetTop;
+        header.style.cursor = 'move';
+    }
+});
+
+document.addEventListener('mouseup', () => {
+    isDragging = false;
+    header.style.cursor = 'default';
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (isDragging && !maximado) {
+        chatBox.style.left = (e.clientX - offsetX) + 'px';
+        chatBox.style.top = (e.clientY - offsetY) + 'px';
+    }
+});
+
+// Redimensionar com o handle
+let isResizing = false;
+let resizeOffsetX, resizeOffsetY;
+
+dragHandle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    resizeOffsetX = e.clientX - chatBox.offsetWidth;
+    resizeOffsetY = e.clientY - chatBox.offsetHeight;
+    dragHandle.style.cursor = 'se-resize';
+});
+
+document.addEventListener('mouseup', () => {
+    isResizing = false;
+    dragHandle.style.cursor = 'se-resize';
+});
+
+document.addEventListener('mousemove', (e) => {
+    if (isResizing) {
+        const newWidth = Math.max(200, chatBox.offsetWidth + (e.clientX - resizeOffsetX));
+        const newHeight = Math.max(300, chatBox.offsetHeight + (e.clientY - resizeOffsetY));
+        chatBox.style.width = newWidth + 'px';
+        chatBox.style.height = newHeight + 'px';
+    }
+});
+
+// Abrir/fechar chat box com o botão de flutuar (se existir)
+const floatBtn = document.querySelector('.float-btn');
+if (floatBtn) {
+    floatBtn.addEventListener('click', () => {
+        chatBox.style.display = chatBox.style.display === 'none' ? 'block' : 'none';
+    });
+});
+
+// Salvar preferências de tamanho ao fechar
+chatBox.addEventListener('mouseleave', () => {
+    if (!maximado) {
+        localStorage.setItem('chatBoxWidth', chatBox.offsetWidth);
+        localStorage.setItem('chatBoxHeight', chatBox.offsetHeight);
+        localStorage.setItem('chatBoxLeft', chatBox.offsetLeft);
+        localStorage.setItem('chatBoxTop', chatBox.offsetTop);
+    }
+});
+
+// Recuperar preferências salvas
+const savedWidth = localStorage.getItem('chatBoxWidth');
+const savedHeight = localStorage.getItem('chatBoxHeight');
+const savedLeft = localStorage.getItem('chatBoxLeft');
+const savedTop = localStorage.getItem('chatBoxTop');
+
+if (savedWidth) chatBox.style.width = savedWidth;
+if (savedHeight) chatBox.style.height = savedHeight;
+if (savedLeft) chatBox.style.left = savedLeft;
+if (savedTop) chatBox.style.top = savedTop;
+
+// ==================== SISTEMA DE USUÁRIOS E PERMISSÕES ====================
+
+// Verificar permissões no login
+function checkUserAccess() {
+    const masterToken = localStorage.getItem('max_master_token');
+    const userType = localStorage.getItem('max_user_type');
+    
+    if (masterToken) {
+        // Usuário logado - verificar permissões
+        const userLevel = localStorage.getItem('max_user_level') || 'guest';
+        const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+        const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+        const userInfo = document.getElementById('userInfo');
+        
+        if (userLevel === 'master') {
+            document.getElementById('accessMaster').style.borderLeft = '3px solid #00ff00';
+            document.getElementById('accessAdmin').style.borderLeft = '3px solid #ffd700';
+            document.getElementById('accessGuest').style.borderLeft = '3px solid #ff6b6b';
+            userCanModify = true;
+            if (userInfo) userInfo.innerHTML = \`Master: \${localStorage.getItem('max_user_name') || 'Sem nome'}\`;
+        } else if (userLevel === 'admin') {
+            document.getElementById('accessAdmin').style.borderLeft = '3px solid #ffd700';
+            document.getElementById('accessGuest').style.borderLeft = '3px solid #ff6b6b';
+            userCanModify = true;
+            if (userInfo) userInfo.innerHTML = \`Admin: \${localStorage.getItem('max_user_name') || 'Sem nome'}\`;
+        } else {
+            // Convidado - acesso limitado
+            if (sendBtn) sendBtn.disabled = true;
+            if (micBtn) micBtn.disabled = true;
+            if (userInfo) userInfo.innerHTML = \`Convidado: \${localStorage.getItem('max_user_name') || 'Sem nome'}\`;
+            // Convidados só podem enviar mensagens básicas
+            const originalSend = sendMessage;
+            sendMessage = function(text) {
+                if (text.trim().toLowerCase().includes('autorizo') || 
+                    text.trim().toLowerCase().includes('bloquear') || 
+                    text.trim().toLowerCase().includes('desbloquear')) {
+                    alert('Convidados não podem alterar permissões.');
+                    return;
+                }
+                return originalSend(text);
+            };
+        }
+    }
+}
+
+// Chamar ao carregar
+checkUserAccess();
+
+/* ==================== BOX DE CHAT REDIMENSIONÁVEL/ARRASTÁVEL ==================== */
+
+#chatBox {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 350px;
+    height: 500px;
+    background: #010b20;
+    border: 1px solid #00aaff;
+    border-radius: 12px;
+    z-index: 1000;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(0, 170, 255, 0.3);
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+#chatBox .header {
+    background: #020b20;
+    padding: 10px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #00aaff;
+}
+
+#chatBox .header h3 {
+    margin: 0;
+    font-size: 14px;
+    color: #00cfff;
+}
+
+#chatBox .header .close-btn {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+#chatBox .header .maximize-btn {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+#chatBox .messages {
+    padding: 15px;
+    overflow-y: auto;
+    flex: 1;
+    color: #fff;
+    font-size: 13px;
+}
+
+#chatBox .chat-bar {
+    padding: 10px 15px;
+    background: #020b20;
+    display: flex;
+    border-top: 1px solid #00aaff;
+}
+
+#chatBox .chat-bar input {
+    flex: 1;
+    background: #1a2a4a;
+    border: none;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 13px;
+    border-radius: 6px;
+}
+
+#chatBox .chat-bar .send {
+    background: #00aaff;
+    border: none;
+    color: #010b20;
+    padding: 0 15px;
+    font-size: 13px;
+    margin-left: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#chatBox .chat-bar .mic {
+    background: #ff6b6b;
+    border: none;
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#chatBox .drag-handle {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 20px;
+    height: 20px;
+    background: #00aaff;
+    border: 2px solid #010b20;
+    border-radius: 10px;
+    color: #010b20;
+    font-size: 12px;
+    text-align: center;
+    line-height: 18px;
+    cursor: se-resize;
+    user-select: none;
+}
+
+#chatBox.maximized {
+    width: calc(100% - 40px);
+    height: calc(100% - 40px);
+    bottom: 20px;
+    right: 20px;
+    border-radius: 20px;
+}
+
+.user-menu {
+    position: fixed;
+    right: 20px;
+    top: 80px;
+    background: #010b20;
+    border: 1px solid #00aaff;
+    border-radius: 12px;
+    padding: 15px;
+    width: 220px;
+    z-index: 1001;
+    display: none;
+    box-shadow: 0 0 30px rgba(0, 170, 255, 0.3);
+}
+
+.user-menu.visible { display: block; }
+
+.user-menu h4 {
+    margin: 0 0 15px 0;
+    font-size: 12px;
+    color: #00aaff;
+    text-transform: uppercase;
+}
+
+.user-menu .access-level {
+    margin: 8px 0;
+    padding: 5px;
+    background: #020b20;
+    border-radius: 6px;
+    font-size: 11px;
+}
+
+.user-menu .access-level.master { border-left: 3px solid #00ff00; }
+.user-menu .access-level.admin { border-left: 3px solid #ffd700; }
+.user-menu .access-level.guest { border-left: 3px solid #ff6b6b; }
+
+.user-menu .btn-block {
+    width: 100%;
+    padding: 6px;
+    margin: 4px 0;
+    background: #00aaff;
+    border: none;
+    border-radius: 6px;
+    color: #010b20;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.user-menu .btn-block.admin { background: #ffd700; }
+.user-menu .btn-block.guest { background: #ff6b6b; color: #fff; }
+
+.user-menu .info {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #333;
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+}
+
+#logOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 2000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+#logOverlay.visible { display: flex; }
+
+#logOverlay .log-box {
+    background: #010b20;
+    border: 1px solid #00aaff;
+    width: 600px;
+    max-height: 70vh;
+    border-radius: 12px;
+    overflow-y: auto;
+    padding: 20px;
+    color: #fff;
+    font-size: 12px;
+}
+
+#logOverlay .log-header {
+    background: #020b20;
+    padding: 10px 15px;
+    border-radius: 10px 10px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#logOverlay .log-header h2 {
+    margin: 0;
+    font-size: 14px;
+    color: #00aaff;
+}
+
+#logOverlay .log-header .close-btn {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+#logOverlay .log-entry {
+    padding: 8px 0;
+    border-bottom: 1px solid #333;
+}
+
+#logOverlay .log-entry .timestamp {
+    color: #666;
+    font-size: 10px;
+    margin-right: 10px;
+}
+
+#logOverlay .log-entry .action {
+    color: #00aaff;
+    font-weight: bold;
+}
+
+#logOverlay .log-entry .user {
+    color: #00cfff;
+}
+
+/* ==================== NOVAS REGRAS DE RESPONSIVIDADE ==================== */
+
+@media (max-width: 800px) {
+    #chatBox { width: min(320px, 92vw); height: min(450px, 70vh); bottom: 10px; right: 10px; }
+    #chatBox.maximized { width: calc(100% - 20px); height: calc(100% - 20px); bottom: 10px; right: 10px; border-radius: 15px; }
+    .user-menu { display: none; }
+}
+
+@media (min-width: 1400px) {
+    #chatBox { width: 400px; height: 600px; }
+}
+
+/* ==================== LOG DE INTERACAO ==================== */
+
 </head>
 
 <body>
@@ -2616,5 +3144,311 @@ async function realizarLogin() {
     }
 }
 </script>
-</body>
+
+<!-- ================================================================ -->
+<!-- CAIXA DE CHAT REDIMENSIONÁVEL/ARRASTÁVEL ------------------------ -->
+<div id="chatBox">
+    <div class="header">
+        <h3>MAX - Assistente Pessoal</h3>
+        <button class="maximize-btn" title="Maximizar/Normalizar">⛶</button>
+        <button class="close-btn" title="Fechar">&times;</button>
+    </div>
+    <div class="messages" id="chatMessages"></div>
+    <div class="chat-bar">
+        <input type="text" id="messageInput" placeholder="Digite uma mensagem..." autocomplete="off">
+        <button class="send" onclick="sendChatMessage()">Enviar</button>
+        <button class="mic" onclick="toggleVoice()" title="Ouvir/Falar">🎤</button>
+        <div class="drag-handle">□</div>
+    </div>
+</div>
+
+<!-- Menu de Acesso de Usuário -->
+<div id="userMenu" class="user-menu">
+    <h4>Perfil de Acesso</h4>
+    <div class="access-level master" id="accessMaster">Master</div>
+    <div class="access-level admin" id="accessAdmin">Admin</div>
+    <div class="access-level guest" id="accessGuest">Convidado</div>
+    <button class="btn-block admin" onclick="setAccess('admin')">Promover Admin</button>
+    <button class="btn-block guest" onclick="setAccess('guest')">Conceder Acesso Convidado</button>
+    <div class="info" id="userInfo">Carregando perfil...</div>
+</div>
+
+<!-- Overlay de Log -->
+<div id="logOverlay">
+    <div class="log-box">
+        <div class="log-header">
+            <h2>Log de Interações - Apenas Master</h2>
+            <button class="close-btn" onclick="closeLog()">&times;</button>
+        </div>
+        <div class="log-box" id="logContent">
+            <div style="font-size:12px; color:#666; text-align:center; padding:10px;">
+                Nenhuma interação registrada ainda.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function openLog() {
+    const logOverlay = document.getElementById('logOverlay');
+    logOverlay.classList.add('visible');
+    // Carregar logs do localStorage
+    const logs = JSON.parse(localStorage.getItem('max_logs') || '[]');
+    const logBox = document.getElementById('logContent');
+    logBox.innerHTML = '';
+    if (logs.length === 0) {
+        logBox.innerHTML = '<div style="font-size:12px; color:#666; text-align:center; padding:10px;">Nenhuma interação registrada ainda.</div>';
+        return;
+    }
+    logs.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerHTML = \`<span class="timestamp">\${new Date(entry.timestamp).toLocaleTimeString()}</span>\<span class="action">\${acao}</span>\<span class="user">\${user || 'System'}</span>\<span class="detalhes">\${detalhes}</span>\`;
+        logBox.appendChild(div);
+    });
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+function closeLog() {
+    const logOverlay = document.getElementById('logOverlay');
+    logOverlay.classList.remove('visible');
+}
+</script>
+
+/* ==================== ENVIAR MENSAGEM NO CHAT BOX ==================== */
+
+function sendChatMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    // Verificar nível de acesso do usuário
+    const userLevel = localStorage.getItem('max_user_level') || 'guest';
+    const isMaster = localStorage.getItem('max_is_master') === 'true';
+    const userName = localStorage.getItem('max_user_name') || 'Convidado';
+    const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+    
+    // Convidados com acesso limitado
+    if (!isMaster && userLevel === 'guest') {
+        const limitedResponses = [
+            'Olá! Como posso ajudar?',
+            'Posso responder perguntas gerais.',
+            'Para acessar todas as funções, faça login como master.',
+            'Não tenho permissão para alterar configurações.',
+            'Suas interações são registradas para o master.'
+        ];
+        const response = limitedResponses[Math.floor(Math.random() * limitedResponses.length)];
+        addFloatingMessage('ia', 'MAX', response);
+        input.value = '';
+        return;
+    }
+    
+    // Adicionar mensagem de digitação
+    addFloatingMessage('ia', 'MAX', 'Digitando...');
+    
+    // Enviar para o backend
+    const token = localStorage.getItem('max_token') || localStorage.getItem('max_master_token');
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    
+    fetch('https://max-assistente.onrender.com/chat', {
+        method: 'POST',
+        headers: headers,
+        body: new URLSearchParams({ mensagem: text })
+    })
+    .then(resp => resp.json())
+    .then(data => {
+        const typingMsg = document.querySelector('#chatBox .message.ia');
+        if (typingMsg) typingMsg.remove();
+        
+        if (data.resposta) {
+            addFloatingMessage('ia', 'MAX', data.resposta);
+            // Registrar interação
+            logInteraction('resposta', data.resposta.substring(0, 100));
+        } else {
+            addFloatingMessage('system', 'MAX', 'Não obtive resposta.');
+        }
+    })
+    .catch(err => {
+        const typingMsg = document.querySelector('#chatBox .message.ia');
+        if (typingMsg) typingMsg.remove();
+        addFloatingMessage('system', 'MAX', 'Erro de conexão.');
+        console.error(err);
+    });
+    
+    input.value = '';
+}
+
+// Função para alternar voz
+function toggleVoice() {
+    // Simples toggle para a caixa de chat - usa a função speak existente
+    const text = document.getElementById('messageInput').value;
+    if (text) {
+        speak(text);
+    }
+}
+
+/* ==================== FUNÇÕES DE LOG E PERMISSÕES ==================== */
+
+function logInteraction(acao, detalhes) {
+    const isMaster = localStorage.getItem('max_is_master') === 'true';
+    const userName = localStorage.getItem('max_user_name') || 'Convidado';
+    
+    if (!isMaster) return;
+    
+    const logEntry = {
+        timestamp: new Date().toISOString(),
+        user: userName,
+        acao: acao,
+        detalhes: detalhes
+    };
+    
+    let logs = JSON.parse(localStorage.getItem('max_logs') || '[]');
+    logs.unshift(logEntry);
+    if (logs.length > 500) logs = logs.slice(0, 500);
+    localStorage.setItem('max_logs', JSON.stringify(logs));
+    
+    // Atualizar interface de log
+    const logOverlay = document.getElementById('logOverlay');
+    if (logOverlay && !logOverlay.classList.contains('visible')) {
+        // Não abrir automaticamente, apenas salvar
+    }
+    
+    if (document.getElementById('logOverlay').classList.contains('visible')) {
+        const logBox = document.getElementById('logContent');
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerHTML = \`<span class="timestamp">\${new Date().toLocaleTimeString()}</span>\<span class="action">\${acao}</span>\<span class="user">\${userName}</span>\<span class="detalhes">\${detalhes}</span>\`;
+        logBox.appendChild(div);
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+}
+
+function setAccess(level) {
+    if (!localStorage.getItem('max_is_master')) {
+        alert('Apenas o master pode alterar permissões.');
+        return;
+    }
+    const levels = ['master', 'admin', 'guest'];
+    const idx = levels.indexOf(level);
+    document.querySelectorAll('.access-level').forEach(el => {
+        el.style.borderLeft = '3px solid #333';
+        el.classList.remove('master', 'admin', 'guest');
+    });
+    if (levels[idx]) {
+        document.querySelector(\`.access-level.\${levels[idx]}\`).style.borderLeft = '3px solid ' + (level === 'master' ? '#00ff00' : level === 'admin' ? '#ffd700' : '#ff6b6b');
+        document.querySelector(\`.access-level.\${levels[idx]}\`).classList.add(level);
+    }
+    localStorage.setItem('max_user_level', level);
+    
+    // Ajustar permissões
+    const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+    const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+    if (level === 'master') {
+        sendBtn.disabled = false;
+        micBtn.disabled = false;
+    } else if (level === 'admin') {
+        sendBtn.disabled = false;
+        micBtn.disabled = false;
+    } else if (level === 'guest') {
+        sendBtn.disabled = true;
+        micBtn.disabled = true;
+    }
+}
+
+function checkUserAccess() {
+    const isMaster = localStorage.getItem('max_is_master') === 'true';
+    const userName = localStorage.getItem('max_user_name') || 'Convidado';
+    const userLevel = localStorage.getItem('max_user_level') || 'guest';
+    
+    // Atualizar interface
+    document.querySelectorAll('.access-level').forEach(el => {
+        el.style.borderLeft = '3px solid #333';
+        el.classList.remove('master', 'admin', 'guest');
+    });
+    
+    if (isMaster) {
+        document.getElementById('accessMaster').style.borderLeft = '3px solid #00ff00';
+        document.getElementById('accessAdmin').style.borderLeft = '3px solid #ffd700';
+        document.getElementById('accessGuest').style.borderLeft = '3px solid #ff6b6b';
+        document.getElementById('userInfo').innerHTML = \`Master: \${userName}\`;
+        document.getElementById('userMenu').style.display = 'block';
+        // Master tem todas as permissões
+        const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+        const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+        if (sendBtn) sendBtn.disabled = false;
+        if (micBtn) micBtn.disabled = false;
+    } else {
+        document.getElementById('userInfo').innerHTML = \`Convidado: \${userName}\`;
+        document.getElementById('userMenu').style.display = 'none';
+        // Convidados têm acesso limitado
+        const sendBtn = document.querySelector('#chatBox .chat-bar .send');
+        const micBtn = document.querySelector('#chatBox .chat-bar .mic');
+        if (sendBtn) sendBtn.disabled = true;
+        if (micBtn) micBtn.disabled = true;
+        // Convidados só podem fazer perguntas básicas
+        const originalSendChat = sendChatMessage;
+        sendChatMessage = function(text) {
+            const lower = text.trim().toLowerCase();
+            // Bloquear comandos de administração
+            if (lower.includes('autorizo') || lower.includes('bloquear') || 
+                lower.includes('desbloquear') || lower.includes('mudar nível') || 
+                lower.includes('promover')) {
+                addFloatingMessage('system', 'MAX', 'Convidados não podem alterar permissões.');
+                return;
+            }
+            // Chamar a versão original ou simplificada
+            // Aqui simplificamos: apenas enviamos a mensagem
+            // (Em implementação completa, chamaríamos a função original com modificações)
+            addFloatingMessage('ia', 'MAX', 'Mensagem recebida como convidado.');
+        };
+    }
+}
+
+// Inicializar ao carregar
+document.addEventListener('DOMContentLoaded', checkUserAccess);
+
+// Função para gerar resposta dirigida por usuário
+function getDirectedResponse(userLevel, userName, mensagem) {
+    const lower = mensagem.trim().toLowerCase();
+    
+    // Saudação direcionada
+    if (lower.includes('olá') || lower.includes('oi')) {
+        if (userLevel === 'master') {
+            return `Olá, Senhor! Em que posso ser útil?`;
+        } else if (userLevel === 'admin') {
+            return 'Olá! Como posso ajudar?';
+        } else {
+            return 'Olá! Como posso ajudar você hoje?';
+        }
+    }
+    
+    // Despedida direcionada
+    if (lower.includes('tchau') || lower.includes('até mais')) {
+        if (userLevel === 'master') {
+            return 'Até logo, Senhor!';
+        } else {
+            return 'Até logo!';
+        }
+    }
+    
+    // Pergunta sobre status
+    if (lower.includes('como vai')) {
+        if (userLevel === 'master') {
+            return 'Funcionando perfeitamente, Senhor. Como pode ajudar?';
+        } else {
+            return 'Funcionando bem! Em que posso ajudar?';
+        }
+    }
+    
+    // Padrão - resposta genérica dirigida
+    if (userLevel === 'master') {
+        return `Entendido, Senhor. Sobre "${mensagem}": terei uma resposta contextualizada para o master.`;
+    } else if (userLevel === 'admin') {
+        return `Sobre "${mensagem}": terei uma resposta administrativa.`;
+    } else {
+        return `Sobre "${mensagem}": terei uma resposta para convidado.`;
+    }
+}
+/* ==================== FIM DO CHAT BOX ==================== */</body>
 </html>
