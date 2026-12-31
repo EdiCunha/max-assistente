@@ -1554,7 +1554,9 @@ def cofre_status(
 # ============================================================================
 
 @app.get("/")
-def root():
+def root(request: Request, code: str = None, state: str = None, db: Session = Depends(get_db)):
+    if code and state:
+        return _processar_callback_google(code, state, db)
     index_html = _frontend_path("index.html")
     if index_html:
         return FileResponse(index_html, media_type="text/html")
@@ -2914,12 +2916,7 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
 
 
 # --- Google Calendar: callback OAuth (recebe código e troca por tokens) ---
-@app.get("/")
-def google_calendar_callback(request: Request, code: str = None, state: str = None, db: Session = Depends(get_db)):
-    if not code or not state:
-        # GET / sem os parametros de callback do OAuth -> servir o frontend (index.html)
-        from fastapi.responses import RedirectResponse
-        return RedirectResponse(url="/index.html", status_code=307)
+def _processar_callback_google(code: str, state: str, db: Session):
     client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "")
     redirect_uri = os.getenv("GOOGLE_REDIRECT_URI", "https://max-assistente.onrender.com")
