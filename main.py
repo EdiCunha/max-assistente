@@ -1066,16 +1066,17 @@ Você pode alterar sua própria programação/comportamento SOMENTE quando o mas
         return f"Erro ao contatar Ollama offline: {str(e)}"
 
 
-def chamar_ia(mensagem: str, historico: List[dict], usuario_nome: str, is_master: bool, db: Session) -> str:
+def chamar_ia(mensagem: str, historico: List[dict], usuario_nome: str, is_master: bool, db: Session, usuario_id: int = None) -> str:
     modo = get_config("ia_modo", db, IA_PROVIDER)
     instrucoes_extras = get_config("ia_instrucoes", db, "")
     if modo == "offline":
         return chamar_ia_ollama(mensagem, historico, usuario_nome, is_master, instrucoes_extras)
 
     # Buscar perfil e memória do usuário para contexto de assistente pessoal
-    perfil = db.query(UserProfile).filter(UserProfile.usuario_id == usuario.id).first()
+    uid = usuario_id
+    perfil = db.query(UserProfile).filter(UserProfile.usuario_id == uid).first() if uid else None
     tratamento = perfil.nome_tratamento if (perfil and perfil.nome_tratamento) else "Senhor"
-    memoria_itens = db.query(MemoriaUsuario).filter(MemoriaUsuario.usuario_id == usuario.id).all()
+    memoria_itens = db.query(MemoriaUsuario).filter(MemoriaUsuario.usuario_id == uid).all() if uid else []
     memoria_contexto = ""
     if memoria_itens:
         memoria_contexto = "\nFATOS QUE VOCÊ JÁ SABE SOBRE O USUÁRIO:\n" + "\n".join(
@@ -1765,7 +1766,7 @@ def chat(
         db.add(Conversa(usuario_id=usuario.id, papel="usuario", conteudo=contexto[:4000]))
         db.commit()
         if mensagem.strip():
-            resposta_ia = chamar_ia(mensagem, historico, usuario.nome, usuario.is_master, db)
+            resposta_ia = chamar_ia(mensagem, historico, usuario.nome, usuario.is_master, db, usuario.id)
         else:
             resposta_ia = analise
         if not isinstance(resposta_ia, str) or not resposta_ia.strip():
@@ -1802,7 +1803,7 @@ def chat(
             contexto_web = buscar_web(consulta)
             historico = historico + [{"role": "system", "content": f"Contexto obtido da internet para ajudar na resposta:\n{contexto_web}"}]
 
-        resposta_ia = chamar_ia(mensagem, historico, usuario.nome, usuario.is_master, db)
+        resposta_ia = chamar_ia(mensagem, historico, usuario.nome, usuario.is_master, db, usuario.id)
         db.add(Conversa(usuario_id=usuario.id, papel="assistente", conteudo=resposta_ia))
         db.commit()
         gravar_log(db, usuario.id, "chat", f"Pergunta: {mensagem[:50]}...")
@@ -2900,7 +2901,13 @@ def google_calendar_auth_url(usuario: Usuario = Depends(get_usuario_atual)):
     client_id = os.getenv("GOOGLE_CLIENT_ID", "")
     if not client_id:
         raise HTTPException(status_code=400, detail="GOOGLE_CLIENT_ID não configurado no servidor")
-    scope = "https://www.googleapis.com/auth/calendar"
+    scope = " ".join([
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/calendar",
+        "https://www.googleapis.com/auth/contacts",
+        "https://www.googleapis.com/auth/tasks",
+        "https://www.googleapis.com/auth/drive.file",
+    ])
     redirect_uri = "https://max-assistente.onrender.com"
     auth_url = (
         "https://accounts.google.com/o/oauth2/v2/auth?"
@@ -3058,17 +3065,15 @@ def email_enviar(
         ExternalAccount.provedor == "smtp",
         ExternalAccount.ativo == True,
     ).first()
-    if not conta:
-        raise HTTPException(status_code=400, detail="Conta de e-mail SMTP não configurada. Conecte em /perfil.")
     import json as _json
-    cfg = _json.loads(conta.configuracao_extra) if conta.configuracao_extra else {}
+    cfg = _json.loads(conta.configuracao_extra) if (conta and conta.configuracao_extra) else {}
     host = cfg.get("host") or os.getenv("SMTP_HOST", "")
     porta = int(cfg.get("porta") or os.getenv("SMTP_PORT", "587"))
     usuario_smtp = cfg.get("usuario") or os.getenv("SMTP_USER", "")
     senha = cfg.get("senha") or os.getenv("SMTP_PASS", "")
     use_tls = str(cfg.get("use_tls") or os.getenv("SMTP_TLS", "true")).lower() == "true"
     if not host or not usuario_smtp or not senha:
-        raise HTTPException(status_code=400, detail="SMTP incompleto. Configure host, usuário e senha.")
+        raise HTTPException(status_code=400, detail="SMTP não configurado. Configure a conta SMTP no perfil ou as variáveis SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS no servidor.")
     try:
         import smtplib
         from email.mime.text import MIMEText
@@ -3087,6 +3092,66 @@ def email_enviar(
         return {"mensagem": "E-mail enviado com sucesso"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao enviar e-mail: {str(e)}")
+
+
+# --- E-mail: listar mensagens recentes via IMAP ---
+@app.get("/email/receber")
+def email_receber(
+    limite: int = 10,
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    conta = db.query(ExternalAccount).filter(
+        ExternalAccount.usuario_id == usuario.id,
+        ExternalAccount.provedor == "smtp",
+        ExternalAccount.ativo == True,
+    ).first()
+    import json as _json
+    cfg = _json.loads(conta.configuracao_extra) if (conta and conta.configuracao_extra) else {}
+    host = cfg.get("imap_host") or os.getenv("IMAP_HOST") or os.getenv("SMTP_HOST", "")
+    porta = int(cfg.get("imap_port") or os.getenv("IMAP_PORT", "993"))
+    usuario_mail = cfg.get("usuario") or os.getenv("SMTP_USER", "")
+    senha = cfg.get("senha") or os.getenv("SMTP_PASS", "")
+    if not host or not usuario_mail or not senha:
+        raise HTTPException(status_code=400, detail="IMAP/SMTP não configurado. Configure as variáveis SMTP_USER/SMTP_PASS/IMAP_HOST no servidor.")
+    try:
+        import imaplib, email as _email
+        from email.header import decode_header
+        mail = imaplib.IMAP4_SSL(host, porta)
+        mail.login(usuario_mail, senha)
+        mail.select("inbox")
+        status, messages = mail.search(None, "ALL")
+        if status != "OK":
+            return {"mensagens": []}
+        ids = messages[0].split()
+        ultimos = ids[-limite:]
+        resultados = []
+        for msg_id in reversed(ultimos):
+            status, data = mail.fetch(msg_id, "(RFC822.HEADER)")
+            if status != "OK":
+                continue
+            raw = data[0][1]
+            msg = _email.message_from_bytes(raw)
+            def _dec(v):
+                if not v: return ""
+                parts = decode_header(v)
+                out = ""
+                for part, enc in parts:
+                    if isinstance(part, bytes):
+                        out += part.decode(enc or "utf-8", errors="ignore")
+                    else:
+                        out += part
+                return out
+            resultados.append({
+                "id": msg_id.decode(),
+                "de": _dec(msg.get("From")),
+                "assunto": _dec(msg.get("Subject")),
+                "data": msg.get("Date"),
+            })
+        mail.logout()
+        return {"mensagens": resultados}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao ler e-mails: {str(e)}")
 
 
 # --- WhatsApp (estrutura pronta para Twilio ou similar) ---
