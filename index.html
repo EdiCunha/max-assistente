@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b20">
+<title>MAX — Assistente Pessoal</title>
+<style>
+:root{--bg:#050b20;--panel:rgba(8,22,57,.72);--panel2:rgba(10,32,78,.78);--blue:#168cff;--cyan:#39e7ff;--purple:#8c5cff;--text:#eaf6ff;--muted:#9bb5d7;--line:rgba(73,174,255,.25);--shadow:0 12px 45px rgba(0,115,255,.18)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 35%,#102d65 0,#07142f 42%,#030817 100%);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif;min-height:100vh;overflow:hidden}
+button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
+.app{height:100vh;position:relative;overflow:hidden;background:linear-gradient(120deg,rgba(1,7,22,.25),rgba(3,12,33,.2))}
+.ambient{position:absolute;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(circle at 78% 45%,rgba(0,157,255,.22),transparent 35%),linear-gradient(transparent 95%,rgba(36,156,255,.1) 96%);background-size:auto,100% 42px}
+.topbar{position:absolute;z-index:20;top:14px;right:18px;display:flex;align-items:center;gap:9px}
+.pill,.iconbtn,.glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+.pill{border-radius:30px;padding:7px 13px;color:#bdf9ff;font-size:12px}.online-dot{display:inline-block;width:8px;height:8px;background:#20f5ae;border-radius:50%;margin-right:7px;box-shadow:0 0 12px #20f5ae}
+.iconbtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border-color:rgba(80,176,255,.35);font-size:17px}
+.sidebar{position:absolute;z-index:30;left:14px;top:16px;bottom:16px;width:205px;padding:16px 12px;border-radius:22px;transition:transform .3s,width .3s;background:rgba(5,17,46,.78);border:1px solid var(--line);backdrop-filter:blur(22px);box-shadow:var(--shadow)}
+.sidebar.collapsed{width:72px}.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 20px}.brandmark{width:38px;height:38px;border-radius:14px;background:linear-gradient(145deg,#27dfff,#1762ff);display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 0 22px #087dff}.brand strong{font-size:17px}.brand small{display:block;color:var(--muted);font-size:10px}.nav{display:grid;gap:6px}.nav button{display:flex;align-items:center;gap:12px;padding:10px 11px;border:0;background:transparent;border-radius:12px;text-align:left;color:#c5d8f2}.nav button:hover,.nav button.active{background:linear-gradient(90deg,rgba(0,133,255,.35),rgba(0,133,255,.08));color:white;box-shadow:inset 0 0 0 1px rgba(56,178,255,.22)}.nav .ico{width:24px;text-align:center;font-size:17px}.sidebar.collapsed .brand-copy,.sidebar.collapsed .nav span:not(.ico),.sidebar.collapsed .side-foot{display:none}.sidebar.collapsed .nav button{justify-content:center}.side-foot{position:absolute;bottom:14px;left:13px;right:13px;color:#87a8d0;font-size:11px}
+.workspace{position:absolute;inset:0 0 0 225px;transition:left .3s}.sidebar.collapsed~.workspace{left:90px}
+.scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.city{position:absolute;bottom:0;left:0;right:0;height:56%;opacity:.36;background:linear-gradient(0deg,#07152e 0,transparent 75%),repeating-linear-gradient(90deg,transparent 0 35px,rgba(48,165,255,.16) 36px 38px,transparent 39px 62px);clip-path:polygon(0 45%,5% 45%,5% 18%,9% 18%,9% 55%,15% 55%,15% 10%,20% 10%,20% 40%,26% 40%,26% 0,31% 0,31% 52%,38% 52%,38% 20%,44% 20%,44% 60%,52% 60%,52% 12%,58% 12%,58% 47%,65% 47%,65% 5%,71% 5%,71% 52%,79% 52%,79% 22%,85% 22%,85% 55%,91% 55%,91% 15%,96% 15%,96% 50%,100% 50%,100% 100%,0 100%)}
+.holo{position:absolute;right:8%;top:18%;width:min(32vw,390px);aspect-ratio:1;display:grid;place-items:center;transition:opacity .35s,transform .35s;filter:drop-shadow(0 0 24px rgba(0,177,255,.4))}
+.globe{width:53%;aspect-ratio:1;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 28%,#a4f7ff 0 2%,#138fe8 18%,#06356e 58%,#03122e 75%);box-shadow:inset -20px -12px 35px #020b24,inset 7px 4px 20px #61eaff,0 0 35px #087fff;overflow:hidden}
+.globe:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 18px,rgba(91,232,255,.48) 19px 20px),repeating-linear-gradient(90deg,transparent 0 18px,rgba(91,232,255,.4) 19px 20px);border-radius:50%;opacity:.7}
+.globe:after{content:"";position:absolute;inset:8% 23%;border-left:2px solid rgba(135,255,255,.55);border-right:2px solid rgba(135,255,255,.35);border-radius:50%}
+.orbit{position:absolute;width:100%;height:34%;border:2px solid rgba(69,224,255,.8);border-radius:50%;transform:rotate(-18deg);box-shadow:0 0 12px #0abaff,inset 0 0 9px #0abaff}.orbit.two{width:112%;height:47%;transform:rotate(58deg);border-color:rgba(99,104,255,.7)}.orbit.three{width:125%;height:57%;transform:rotate(-55deg);border-color:rgba(0,147,255,.35)}
+.robot{position:absolute;left:7%;bottom:12%;width:clamp(170px,19vw,270px);height:clamp(280px,39vh,420px);z-index:3;transition:opacity .3s,transform .4s;filter:drop-shadow(0 0 24px rgba(0,151,255,.25));pointer-events:none}
+.robot svg{width:100%;height:100%;overflow:visible}.robot.talking{animation:robotTalk 1.5s ease-in-out infinite}.robot.listening{animation:robotListen 2.2s ease-in-out infinite}.robot.hidden{opacity:0;transform:translateY(20px) scale(.9)}
+@keyframes robotTalk{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}@keyframes robotListen{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(-4px)}}
+.float-window{position:absolute;z-index:10;min-width:220px;min-height:100px;resize:both;overflow:auto;border-radius:18px;background:rgba(5,20,54,.76);border:1px solid rgba(67,175,255,.42);backdrop-filter:blur(20px);box-shadow:0 14px 45px rgba(0,0,0,.25),0 0 25px rgba(0,137,255,.12)}
+.window-head{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid rgba(84,169,255,.16);cursor:move;color:#d9f5ff;font-weight:650;font-size:13px;user-select:none}.window-head button{border:0;background:transparent;color:#9fc7e9}.window-body{padding:13px}
+.quick{right:4%;top:15%;width:220px}.quick button,.toolbtn{display:flex;width:100%;align-items:center;gap:9px;padding:8px;margin:3px 0;border:0;border-radius:10px;background:rgba(26,83,153,.3);text-align:left;color:#e3f5ff}.quick button:hover,.toolbtn:hover{background:rgba(0,142,255,.35)}
+.chatwin{left:28%;right:25%;top:10%;bottom:145px;min-height:260px;display:flex;flex-direction:column;resize:both}.chat-body{padding:18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}.msg{max-width:85%;padding:11px 15px;border-radius:15px;background:rgba(18,64,120,.7);border:1px solid rgba(64,170,255,.2);white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:linear-gradient(120deg,rgba(0,103,220,.6),rgba(72,64,174,.55))}.msg.assistant{align-self:flex-start}
+.composer{position:absolute;z-index:15;left:25%;right:20%;bottom:25px;display:flex;align-items:flex-end;gap:10px;padding:10px;border-radius:22px;background:rgba(6,25,65,.88);border:1px solid rgba(65,176,255,.5);box-shadow:0 0 30px rgba(0,129,255,.22);backdrop-filter:blur(20px)}
+.composer textarea{flex:1;resize:vertical;min-height:42px;max-height:180px;background:transparent;border:0;outline:0;color:white;padding:10px 6px}.composer textarea::placeholder{color:#9bb9da}.send,.mic{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;background:linear-gradient(145deg,#1aaeff,#1249d9);box-shadow:0 0 18px rgba(0,145,255,.45);font-size:19px}.mic{background:rgba(0,126,255,.2);border:1px solid #39cfff}.mic.active{background:#e83e78;box-shadow:0 0 22px #ff3d88;animation:pulse .8s infinite alternate}@keyframes pulse{to{transform:scale(1.08);box-shadow:0 0 30px #ff3d88}}
+.status{position:absolute;z-index:14;bottom:91px;left:40%;padding:7px 13px;border-radius:20px;background:rgba(4,21,53,.8);border:1px solid var(--line);color:#aeeeff;font-size:12px}
+.history{right:3%;bottom:16%;width:225px;max-height:270px}.history-list{max-height:180px;overflow:auto}.history-list button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#c5dcf5;padding:7px 3px;border-bottom:1px solid rgba(80,160,240,.12)}
+.settings{right:4%;bottom:5%;width:260px;display:none}.settings.open{display:block}.settings label{display:flex;justify-content:space-between;align-items:center;margin:9px 0;color:#c7ddf5;font-size:13px}.settings select{background:#0c2a5a;color:white;border:1px solid var(--line);border-radius:8px;padding:5px}
+.hidden-panel{display:none!important}.audio-bars{display:flex;align-items:center;gap:3px;height:24px}.audio-bars i{display:block;width:3px;height:8px;border-radius:4px;background:#34eaff;animation:bars .6s ease-in-out infinite alternate}.audio-bars i:nth-child(2n){animation-delay:.2s}.audio-bars i:nth-child(3n){animation-delay:.4s}@keyframes bars{to{height:22px}}
+.toast{position:absolute;z-index:60;left:50%;top:18px;transform:translateX(-50%);padding:10px 16px;background:#0b2855;border:1px solid #258bdf;border-radius:12px;display:none}
+/* ===== Adaptações MAX (sobre a base da interface escolhida) ===== */
+.orbit{animation:orbitSpin1 26s linear infinite}
+.orbit.two{animation:orbitSpin2 34s linear infinite}
+.orbit.three{animation:orbitSpin3 44s linear infinite}
+@keyframes orbitSpin1{from{transform:rotate(-18deg)}to{transform:rotate(342deg)}}
+@keyframes orbitSpin2{from{transform:rotate(58deg)}to{transform:rotate(418deg)}}
+@keyframes orbitSpin3{from{transform:rotate(-55deg)}to{transform:rotate(305deg)}}
+body.sem-movimento .orbit,body.sem-movimento .robot{animation:none!important}
+.login{right:4%;top:15%;width:280px;display:none}.login.open{display:block}
+.login label{display:block;margin:9px 0;color:#c7ddf5;font-size:13px}
+.login input{width:100%;margin-top:5px;background:#0c2a5a;color:white;border:1px solid var(--line);border-radius:9px;padding:9px 10px;outline:none}
+.login input:focus{border-color:var(--cyan)}
+.login .hint{color:#87a8d0;font-size:11px;margin:8px 0}
+.login-msg{color:#ffb3c8;font-size:12px;min-height:16px;margin:6px 0}
+.side-foot #userInfo{margin:8px 2px;color:#bdf9ff;font-size:11px;overflow-wrap:anywhere}
+.iconbtn.wake-on{background:linear-gradient(145deg,#1aaeff,#1249d9);border-color:#39e7ff;color:#fff;box-shadow:0 0 16px rgba(0,200,255,.65);animation:wakePulse 1.6s infinite alternate}
+@keyframes wakePulse{to{box-shadow:0 0 26px rgba(57,231,255,.95)}}
+#wakeTopBtn.listening{background:#e83e78;border-color:#ff8ab4;box-shadow:0 0 18px #ff3d88}
+#settingsWindow{max-height:84vh}
+#loginWindow{max-height:84vh}
+.voice-info{font-size:11px;color:#8fd8ff;background:rgba(0,120,220,.14);border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin:6px 0 2px;line-height:1.35}
+label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;flex:0 0 auto}
+#sttEngineSelect,#ttsEngineSelect,#audioOutputSelect{max-width:54%;font-size:12px;padding:5px 6px}
+#speedSelect,#voicePerfilSelect{max-width:54%;font-size:12px;padding:5px 6px}
+.audio-actions{display:flex;gap:8px;flex-wrap:wrap}
+.audio-actions .toolbtn{flex:1;margin:0;min-width:120px;font-size:12px;padding:8px 6px}
+.settings label{gap:8px}
+@media(max-width:520px){.topbar{gap:6px;right:8px;top:8px}.topbar .iconbtn{width:34px;height:34px;font-size:15px}.topbar .pill{display:none}}
+@media(prefers-reduced-motion:reduce){.orbit,.robot,.mic.active,.iconbtn.wake-on{animation:none!important}}
+@media(max-width:900px){.sidebar{width:72px}.sidebar .brand-copy,.sidebar .nav span:not(.ico),.sidebar .side-foot{display:none}.sidebar .nav button{justify-content:center}.workspace{left:90px}.chatwin{left:5%;right:5%;top:9%;bottom:145px}.robot{left:2%;width:145px;height:235px;opacity:.45}.holo{right:8%;top:20%;width:230px;opacity:.55}.composer{left:5%;right:5%;bottom:15px}.quick,.history{display:none}.status{left:50%;bottom:76px}.topbar{right:8px;top:8px}.login{left:5%;right:5%;width:auto;top:12%}}
+</style>
+
+<style>
+.pcwin{left:6%;top:11%;width:min(540px,90vw);height:min(72vh,680px);max-height:80vh;display:none;flex-direction:column;z-index:35}
+.pcwin.open{display:flex}
+.pc-body{padding:12px 14px;overflow:auto;flex:1;font-size:13px;display:flex;flex-direction:column;gap:10px}
+.pc-card{background:rgba(16,52,108,.42);border:1px solid rgba(73,174,255,.22);border-radius:12px;padding:10px 12px}
+.pc-hint{color:#9bb5d7;font-size:12px;margin:6px 0;line-height:1.45}
+.pc-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pc-row .toolbtn{flex:1;justify-content:center;min-width:165px;font-size:12px}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:8px}
+.pc-grid .toolbtn{justify-content:center;font-size:12px;padding:7px 6px;margin:0}
+.pc-codigo{font-size:30px;font-weight:800;letter-spacing:8px;color:#39e7ff;text-align:center;margin:8px 0;font-family:ui-monospace,monospace}
+.pc-code{background:#04122b;border:1px solid rgba(73,174,255,.3);border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:12px;overflow-x:auto;white-space:nowrap;margin:6px 0;color:#d6f2ff;user-select:all}
+.pc-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.pc-pill.on{background:rgba(20,190,110,.2);color:#5effb1;border:1px solid rgba(94,255,177,.35)}
+.pc-pill.off{background:rgba(255,120,120,.14);color:#ffb3b3;border:1px solid rgba(255,150,150,.3)}
+.pc-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-top:8px}
+.pc-kv>div{background:rgba(5,22,54,.6);border-radius:8px;padding:6px 8px;font-size:12px;color:#cfe8ff}
+.pc-caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.pc-caps span{font-size:10px;background:rgba(57,231,255,.12);color:#9beeff;border-radius:6px;padding:2px 6px}
+.pc-revogar{background:rgba(190,50,80,.25)!important;border:1px solid rgba(255,110,140,.35)!important;color:#ffc9d6!important;font-size:11px!important;padding:5px 10px!important;width:auto!important;margin-top:8px!important}
+.auth-card{margin:2px 0 10px;padding:11px 13px;border-radius:13px;background:rgba(20,60,118,.78);border:1px solid rgba(57,231,255,.5);max-width:92%;align-self:flex-start;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.auth-card .auth-titulo{font-weight:700;color:#9ef0ff;font-size:13px;margin-bottom:4px}
+.auth-card .auth-desc{font-size:13px;color:#eaf6ff;white-space:pre-wrap;overflow-wrap:anywhere}
+.auth-card .auth-code{font-family:ui-monospace,monospace;color:#39e7ff;font-weight:700;margin-top:5px;font-size:13px}
+.auth-card .auth-btns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.auth-card .auth-btns button{border:0;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer;font-size:13px}
+.auth-card .auth-btns button:disabled{opacity:.55;cursor:default}
+.auth-ok{background:#1ed47e;color:#03210f}
+.auth-no{background:#5b2740;color:#ffd6e2}
+.midia-wrap{margin-top:8px}
+.midia-wrap img{max-width:min(420px,100%);border-radius:10px;display:block;cursor:zoom-in;border:1px solid rgba(73,174,255,.3)}
+.midia-wrap video,.midia-wrap audio{max-width:min(380px,100%);width:300px}
+.midia-carregando{font-size:12px;color:#9bb5d7;margin-top:6px}
+@media (max-width: 760px){.pcwin{left:4%;right:4%;width:auto;top:10%;height:74vh}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="ambient"></div><div class="scene"><div class="city"></div></div>
+ <aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brandmark">M</div><div class="brand-copy"><strong>MAX</strong><small>Explore. Crie. Descubra.</small></div></div>
+  <nav class="nav">
+   <button class="active" data-view="Início"><span class="ico">⌂</span><span>Início</span></button>
+   <button data-view="Chat"><span class="ico">▤</span><span>Chat</span></button>
+   <button data-view="Imagens" data-prompt="Ajude-me a criar uma imagem: "><span class="ico">▧</span><span>Imagens</span></button>
+   <button data-view="Vídeos" data-prompt="Ajude-me a criar um vídeo: "><span class="ico">▷</span><span>Vídeos</span></button>
+   <button data-view="Agenda" data-prompt="Quais são meus compromissos de hoje?"><span class="ico">▦</span><span>Agenda</span></button>
+   <button data-view="Tarefas" data-prompt="Quais são minhas tarefas de hoje?"><span class="ico">☑</span><span>Tarefas</span></button>
+   <button data-view="Ferramentas" data-prompt="O que você pode fazer por mim?"><span class="ico">⚒</span><span>Ferramentas</span></button>
+   <button data-view="Meu PC" id="openPc"><span class="ico">🖥</span><span>Meu PC</span></button>
+   <button data-view="Conta" id="openAccount"><span class="ico">👤</span><span>Conta</span></button>
+   <button data-view="Configurações" id="openSettings"><span class="ico">⚙</span><span>Configurações</span></button>
+   <button data-view="Ajuda" data-prompt="Me mostre o que você pode fazer e como usar a voz."><span class="ico">?</span><span>Ajuda</span></button>
+  </nav>
+  <div class="side-foot"><div id="userInfo">Não conectado</div><button class="toolbtn" id="collapseBtn">« Recolher menu</button><div>● Sistema online · v1.0</div></div>
+ </aside>
+ <main class="workspace">
+  <div class="topbar"><span class="pill"><i class="online-dot"></i><span id="connection">Online</span></span><button class="iconbtn" id="wakeTopBtn" title="Ativar/desativar o modo mãos livres 'Olá MAX'">🗣</button><button class="iconbtn" id="pcTopBtn" title="Meu PC (Ponte com o computador local)">🖥</button><button class="iconbtn" id="accountBtn" title="Conta MAX">👤</button><button class="iconbtn" id="settingsBtn" title="Personalizar">⚙</button><button class="iconbtn" id="toggleRobot" title="Mostrar/ocultar robô">◉</button><button class="iconbtn" id="toggleGlobe" title="Mostrar/ocultar globo">◎</button></div>
+  <div class="holo" id="holo"><div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="globe"></div></div>
+  <div class="robot" id="robot" aria-label="Robô assistente MAX">
+   <svg viewBox="0 0 240 380" role="img" aria-label="Robô branco e azul">
+    <defs><linearGradient id="armor" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#a9c7e4"/><stop offset="1" stop-color="#527aab"/></linearGradient><linearGradient id="dark" x1="0" x2="1"><stop stop-color="#172b4b"/><stop offset="1" stop-color="#020817"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <!-- legs -->
+    <path d="M88 255 L80 320 Q78 340 93 342 L111 340 L120 270 M145 260 L153 319 Q155 340 171 340 L185 334 L174 250" fill="url(#armor)" stroke="#4e9fe8" stroke-width="4"/>
+    <path d="M78 330 Q61 333 61 354 L111 356 Q121 350 110 337 M153 337 Q145 350 157 358 L194 354 Q197 337 177 330" fill="#d8eaff" stroke="#258de5" stroke-width="4"/>
+    <!-- torso -->
+    <path d="M77 139 Q115 119 159 140 L178 245 Q170 276 119 280 Q73 273 61 245Z" fill="url(#armor)" stroke="#4caaff" stroke-width="4"/>
+    <path d="M91 151 Q119 140 148 153 L158 235 Q120 258 82 235Z" fill="url(#dark)" stroke="#5bcfff" stroke-width="3"/>
+    <path d="M112 183 L125 183 L137 199 L124 215 L110 202Z" fill="#28dfff" filter="url(#glow)"/>
+    <!-- arms -->
+    <path d="M73 155 Q45 151 39 184 L29 237 Q27 253 43 257 Q57 255 60 239 L75 204 M165 157 Q190 151 199 180 L211 222 Q216 240 201 247 Q186 248 181 230 L165 202" fill="url(#armor)" stroke="#4caaff" stroke-width="4"/>
+    <circle cx="43" cy="252" r="14" fill="#203b60" stroke="#4ccfff" stroke-width="4"/><circle cx="202" cy="242" r="14" fill="#203b60" stroke="#4ccfff" stroke-width="4"/>
+    <!-- neck and head -->
+    <path d="M104 119 L104 137 L140 137 L140 119" fill="#6f94b9" stroke="#4dbdff" stroke-width="3"/>
+    <rect x="66" y="36" width="116" height="94" rx="34" fill="url(#armor)" stroke="#61caff" stroke-width="5"/>
+    <rect x="78" y="52" width="92" height="61" rx="25" fill="url(#dark)" stroke="#1c5f9b" stroke-width="3"/>
+    <ellipse cx="104" cy="82" rx="10" ry="7" fill="#36eaff" filter="url(#glow)"/><ellipse cx="145" cy="82" rx="10" ry="7" fill="#36eaff" filter="url(#glow)"/>
+    <path d="M111 98 Q125 105 138 98" fill="none" stroke="#54dfff" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="67" cy="83" r="20" fill="#183d68" stroke="#54cfff" stroke-width="5"/><circle cx="67" cy="83" r="9" fill="#20dfff" filter="url(#glow)"/>
+    <circle cx="181" cy="83" r="13" fill="#183d68" stroke="#54cfff" stroke-width="4"/>
+    <path d="M89 44 Q123 20 159 43" fill="none" stroke="#dff7ff" stroke-width="4" opacity=".8"/>
+   </svg>
+  </div>
+  <section class="float-window chatwin" id="chatWindow">
+   <header class="window-head"><span>✦ Conversa com a MAX</span><span><button class="minimize">—</button> <button class="close">×</button></span></header>
+   <div class="chat-body" id="chatBody"><div class="msg assistant">Olá! Sou a MAX, sua assistente pessoal. Como posso ajudar você hoje? Você pode digitar ou tocar no microfone e falar comigo.</div></div>
+  </section>
+  <section class="float-window quick" id="quickWindow"><header class="window-head"><span>✧ Ações rápidas</span><button class="close">×</button></header><div class="window-body"><button data-prompt="Ajude-me a criar uma imagem: ">▧ Criar imagem</button><button data-prompt="Resuma este texto: ">▤ Resumir texto</button><button data-prompt="Traduza este texto para português: ">文 Traduzir</button><button data-prompt="Quais são meus compromissos de hoje?">▦ Agenda de hoje</button><button id="locationBtn">⌖ Usar minha localização</button></div></section>
+  <section class="float-window history" id="historyWindow"><header class="window-head"><span>◷ Histórico</span><button class="close">×</button></header><div class="window-body history-list" id="historyList"><small style="color:#9bb5d7">Suas conversas aparecerão aqui.</small></div></section>
+  <section class="float-window settings" id="settingsWindow"><header class="window-head"><span>⚙ Personalização</span><button class="close">×</button></header><div class="window-body">
+   <label>Robô assistente <input type="checkbox" id="robotCheck" checked></label>
+   <label>Globo holográfico <input type="checkbox" id="globeCheck" checked></label>
+   <label>Anéis orbitais <input type="checkbox" id="ringsCheck" checked></label>
+   <label>Movimentos automáticos <input type="checkbox" id="motionCheck" checked></label>
+   <label>Voz da MAX (falar respostas) <input type="checkbox" id="voiceCheck" checked></label>
+   <label>Microfone <input type="checkbox" id="micCheck" checked></label>
+   <label>Incluir localização nas mensagens <input type="checkbox" id="locationCheck"></label>
+   <label>Escuta “Olá MAX” (mãos livres) <input type="checkbox" id="wakeCheck"></label>
+   <label>Conversa contínua (MAX volta a ouvir) <input type="checkbox" id="continuousCheck"></label>
+   <label>Entrada de voz (STT)
+    <select id="sttEngineSelect">
+     <option value="auto">Automático (navegador → servidor)</option>
+     <option value="browser">Navegador (Chrome/Edge)</option>
+     <option value="vosk">Servidor MAX · Vosk</option>
+    </select>
+   </label>
+   <label>Saída de voz (TTS)
+    <select id="ttsEngineSelect">
+     <option value="auto">Automático (áudio real do servidor → navegador)</option>
+     <option value="piper">Servidor MAX (áudio real nos autofalantes)</option>
+     <option value="browser">Navegador (SpeechSynthesis)</option>
+    </select>
+   </label>
+   <label>Voz da MAX
+    <select id="voicePerfilSelect">
+     <option value="feminina">Feminina</option>
+     <option value="masculina">Masculina</option>
+    </select>
+   </label>
+   <label>Saída de som (autofalante)
+    <select id="audioOutputSelect"><option value="default">🔊 Autofalantes padrão do aparelho</option></select>
+   </label>
+   <div class="audio-actions">
+    <button type="button" class="toolbtn" id="pickAudioBtn">🔊 Escolher autofalante</button>
+    <button type="button" class="toolbtn" id="testAudioBtn">▶ Testar som</button>
+   </div>
+   <label>Volume <input type="range" id="volumeRange" min="0" max="100" step="5" value="100" style="flex:1"><span id="volumeLabel" style="min-width:38px;text-align:right;font-size:12px">100%</span></label>
+   <label>Velocidade da voz
+    <select id="speedSelect">
+     <option value="0.85">Mais devagar</option>
+     <option value="1">Normal</option>
+     <option value="1.15">Mais rápida</option>
+     <option value="1.3">Bem rápida</option>
+    </select>
+   </label>
+   <label>Interromper MAX por voz (só com fones) <input type="checkbox" id="bargeCheck"></label>
+   <div class="voice-info" id="voiceEngineInfo" style="white-space:pre-line">Motores de voz: detectando…</div>
+   <label>Estilo de resposta <select id="styleSelect"><option>Equilibrado</option><option>Objetivo</option><option>Detalhado</option><option>Criativo</option></select></label>
+   <label>Tema <select id="themeSelect"><option>Azul neon</option><option>Roxo cósmico</option><option>Verde holográfico</option></select></label>
+   <button class="toolbtn" id="saveSettings">✓ Aplicar preferências</button>
+  </div></section>
+  <section class="float-window login" id="loginWindow"><header class="window-head"><span>👤 Conta MAX</span><button class="close">×</button></header><div class="window-body">
+   <form id="loginForm">
+    <div id="nameRow" style="display:none"><label>Nome<input id="loginName" type="text" autocomplete="name" placeholder="Seu nome"></label></div>
+    <label>E-mail<input id="loginEmail" type="email" autocomplete="username" placeholder="voce@exemplo.com"></label>
+    <label>Senha<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha"></label>
+    <div id="twofaRow" style="display:none"><label>Código 2FA<input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Código do autenticador"></label></div>
+    <div id="loginMsg" class="login-msg" role="alert"></div>
+    <p id="authHint" class="hint">Entre para conversar com a MAX e salvar suas preferências.</p>
+    <button type="submit" class="toolbtn" id="authSubmit">Entrar</button>
+    <button type="button" class="toolbtn" id="toggleAuth">Criar conta</button>
+    <button type="button" class="toolbtn" id="logoutBtn" style="display:none">Sair da conta</button>
+   </form>
+  </div></section>
+  <section class="float-window pcwin" id="pcWindow">
+   <header class="window-head"><span>🖥 Meu PC — Ponte com o computador</span><span><button type="button" id="pcRefreshBtn" title="Atualizar status">↻</button> <button class="close" type="button" title="Fechar">×</button></span></header>
+   <div class="pc-body">
+    <div id="pcStatusBox" class="pc-card">Carregando status da ponte...</div>
+    <div id="pcListaAgentes"></div>
+    <div class="pc-card">
+     <strong>1. Conectar um computador à MAX</strong>
+     <p class="pc-hint">1) Baixe o agente local. 2) Gere o código de pareamento. 3) Rode o comando mostrado no terminal desse PC (Linux). O agente instala um serviço do seu próprio usuário (sem root) e se conecta à MAX por HTTPS de saída — sem abrir portas no roteador.</p>
+     <div class="pc-row">
+      <button type="button" class="toolbtn" id="pcBaixarAgente">⬇ Baixar agente_max.py</button>
+      <button type="button" class="toolbtn" id="pcGerarCodigo">🔑 Gerar código de pareamento</button>
+     </div>
+     <div id="pcPareamentoBox" style="display:none">
+      <div class="pc-codigo" id="pcCodigoTexto">------</div>
+      <div class="pc-hint" id="pcCodigoValidade" style="text-align:center"></div>
+      <div class="pc-code" id="pcComandoTerminal"></div>
+      <button type="button" class="toolbtn" id="pcCopiarComando">📋 Copiar comando do terminal</button>
+     </div>
+    </div>
+    <div class="pc-card">
+     <strong>Teste rápido no PC online</strong>
+     <div class="pc-grid">
+      <button type="button" class="toolbtn" data-pc-test="info_sistema" data-pc-params='{}'>ℹ Status / hardware</button>
+      <button type="button" class="toolbtn" data-pc-test="volume" data-pc-params='{"operacao":"obter"}'>🔊 Ler volume</button>
+      <button type="button" class="toolbtn" data-pc-test="janelas" data-pc-params='{}'>🪟 Janelas abertas</button>
+      <button type="button" class="toolbtn" data-pc-test="bateria" data-pc-params='{}'>🔋 Bateria</button>
+      <button type="button" class="toolbtn" data-pc-test="rede" data-pc-params='{}'>🌐 Rede</button>
+      <button type="button" class="toolbtn" data-pc-test="print_tela" data-pc-params='{}'>📸 Tirar print</button>
+     </div>
+     <div class="pc-hint" style="margin-top:8px">No chat ou por voz você também pode dizer: “MAX, status do meu PC”, “abra o Firefox no computador”, “coloque o volume do PC em 30%”, “digite Olá no PC” ou “tire um print da tela”. Ações críticas pedem sua autorização antes de executar.</div>
+    </div>
+    <div id="pcResultadoBox" class="pc-card" style="display:none;white-space:pre-wrap"></div>
+   </div>
+  </section>
+  <div class="status" id="status">● MAX pronta para interagir</div>
+  <form class="composer" id="chatForm"><button class="mic" type="button" id="micBtn" title="Falar">🎙</button><textarea id="message" rows="1" placeholder="Digite sua mensagem... (Enter para enviar)"></textarea><button class="send" type="submit" title="Enviar">➤</button></form>
+ </main>
+ <div class="toast" id="toast"></div>
+</div>
+<audio id="ttsAudio" playsinline preload="auto" style="display:none"></audio>
+<script>
+const $=s=>document.querySelector(s);
+const chatBody=$('#chatBody'), message=$('#message'), statusEl=$('#status');
+// No Render o site e a API têm a mesma origem (API_BASE vazia).
+// No desenvolvimento local (frontend na porta 5500), a API fica na porta 8000.
+const API_BASE=(()=>{
+  const salvo=(localStorage.getItem('max_api_base')||'').replace(/\/$/,'');
+  if(salvo) return salvo;
+  const host=location.hostname||'localhost';
+  if(location.protocol==='file:') return 'http://'+host+':8000';
+  if(location.port && location.port!=='8000' && (host==='localhost'||host==='127.0.0.1')) return location.protocol+'//'+host+':8000';
+  return '';
+})();
+let history=[], recognition=null, isListening=false, busy=false, listenError=false;
+let lastLocation=null, pending2faUserId=null, authMode='login';
+const PREFS_PADRAO={robot:true,globe:true,rings:true,motion:true,voice:true,mic:true,location:false,wake:false,continuous:false,barge:false,sttEngine:'auto',ttsEngine:'auto',audioOutputId:'default',volume:100,speed:'1',voicePerfil:'feminina',theme:'Azul neon',style:'Equilibrado'};
+let prefs=Object.assign({},PREFS_PADRAO);
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('max_ui_prefs')||'{}'))}catch(e){}
+function token(){return localStorage.getItem('max_token')||localStorage.getItem('max_master_token')||''}
+function authHeaders(){const h={};const t=token();if(t)h['Authorization']='Bearer '+t;return h}
+function status(t){statusEl.textContent='● '+t}
+function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el}
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2600)}
+function setRobotState(s){const r=$('#robot');r.classList.remove('talking','listening');const m=$('#motionCheck');if(m&&m.checked&&s)r.classList.add(s)}
+function syncVisuals(){$('#robot').classList.toggle('hidden',!$('#robotCheck').checked);$('#holo').style.opacity=$('#globeCheck').checked?'1':'0';document.querySelectorAll('.orbit').forEach(x=>x.style.display=$('#ringsCheck').checked?'block':'none');document.body.classList.toggle('sem-movimento',!$('#motionCheck').checked)}
+function updateHistory(text){const b=document.createElement('button');b.textContent=text.slice(0,42)+(text.length>42?'…':'');b.onclick=()=>{message.value=text;message.focus()};const list=$('#historyList');if(list.querySelector('small'))list.innerHTML='';list.prepend(b)}
+function detalheErro(data,padrao){if(!data)return padrao;if(typeof data.detail==='string')return data.detail;if(data.detail)return JSON.stringify(data.detail);return padrao}
+/* ----- Globo reage ao volume da voz ----- */
+let audioCtx=null,analyser=null,micStream=null,rafId=null,pulseTimer=null;
+function stopVoiceVisual(){
+  if(rafId)cancelAnimationFrame(rafId);rafId=null;
+  if(pulseTimer)clearInterval(pulseTimer);pulseTimer=null;
+  if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}
+  analyser=null;
+  const h=$('#holo');if(h){h.style.transform='';h.style.filter='drop-shadow(0 0 24px rgba(0,177,255,.4))'}
+}
+async function startVoiceVisual(mode){
+  stopVoiceVisual();
+  const h=$('#holo');if(!h)return;
+  if(mode==='max'){
+    pulseTimer=setInterval(()=>{const l=.3+Math.random()*.7;h.style.transform='scale('+(1+l*.06)+')';h.style.filter='drop-shadow(0 0 '+(18+l*30)+'px rgba(0,177,255,.75))'},140);
+    return;
+  }
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('audio indisponivel');
+    if(!audioCtx)audioCtx=new AC();
+    if(audioCtx.state==='suspended')await audioCtx.resume();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const src=audioCtx.createMediaStreamSource(micStream);
+    analyser=audioCtx.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=.6;src.connect(analyser);
+    const data=new Uint8Array(analyser.frequencyBinCount);
+    const tick=()=>{
+      if(!analyser)return;
+      analyser.getByteFrequencyData(data);
+      let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+      const l=Math.min(1,(sum/data.length)/90);
+      h.style.transform='scale('+(1+l*.08)+')';
+      h.style.filter='drop-shadow(0 0 '+(18+l*36)+'px rgba(0,220,255,.85))';
+      rafId=requestAnimationFrame(tick);
+    };
+    tick();
+  }catch(e){
+    pulseTimer=setInterval(()=>{const l=.25+.2*Math.abs(Math.sin(Date.now()/180));h.style.transform='scale('+(1+l*.05)+')'},120);
+  }
+}
+/* =====================================================================
+   CAMADA DE VOZ DA MAX
+   TTS: navegador (SpeechSynthesis) e/ou servidor (POST /tts = Piper)
+   STT: navegador (SpeechRecognition) e/ou servidor (POST /stt = Vosk)
+   ===================================================================== */
+/* =====================================================================
+   CAMADA DE VOZ DA MAX — ÁUDIO REAL DO SERVIDOR EM AUTOFALANTES + FALLBACK
+   - Servidor gera WAV/MP3 (Piper / gTTS / espeak) -> tocado em <audio id="ttsAudio">
+   - <audio> usa a saída multimídia do aparelho (autofalantes do PC, celular etc.),
+     com setSinkId() para escolher explicitamente o dispositivo de saída.
+   - Navegador (SpeechSynthesis) é reserva com proteção contra travamento.
+   ===================================================================== */
+let voiceOpts=null;
+let ttsToken=0, maxVozAtiva=false;
+let bargeStream=null,bargeCtx=null,bargeRaf=0,bargeArmed=false;
+let ttsBlobUrl=null, cancelarReproducaoAtual=null, fetchTtsAbort=null, cancelarFalaNavegador=null;
+let audioReproduzindoAgora=false, audioDesbloqueado=false, avisoFallbackMostradoEm=0;
+let ultimoMotorVoz='—';
+
+const ttsAudioEl=document.getElementById('ttsAudio');
+
+function velocidadeAtual(){
+  const s=parseFloat(prefs.speed||($('#speedSelect')&&$('#speedSelect').value)||'1');
+  return isFinite(s)?Math.max(0.6,Math.min(1.6,s)):1;
+}
+function volumeAtual(){
+  const v=parseFloat(prefs.volume!==undefined?prefs.volume:($('#volumeRange')?$('#volumeRange').value:100));
+  return isFinite(v)?Math.max(0,Math.min(1,v/100)):1;
+}
+async function carregarOpcoesVoz(){
+  if(token()){
+    try{
+      const r=await fetch(API_BASE+'/voz/opcoes',{headers:authHeaders(),cache:'no-store'});
+      if(r.ok)voiceOpts=await r.json();
+    }catch(e){}
+  }
+  atualizarInfoVoz();
+}
+function atualizarInfoVoz(){
+  const el=$('#voiceEngineInfo');if(!el)return;
+  const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  const fala='speechSynthesis' in window;
+  let txt='Última voz usada: '+ultimoMotorVoz+'\n';
+  txt+='Navegador: STT '+(sr?'ok':'indisponível (use Chrome/Edge)')+' · TTS '+(fala?'ok':'indisponível');
+  if(voiceOpts){
+    const nomeSrv={piper:'Piper neural (offline)',gtts:'gTTS',espeak:'espeak',preparando:'preparando…',indisponivel:'indisponível'}[voiceOpts.tts_servidor]||voiceOpts.tts_servidor;
+    txt+='\nServidor: TTS '+nomeSrv+' · STT Vosk '+(voiceOpts.stt==='vosk'?'ok':'indisponível');
+  }else{
+    txt+='\nServidor: entre na Conta MAX para usar o áudio real (Piper/gTTS).';
+  }
+  el.textContent=txt;
+}
+function escolherSTT(){
+  const pref=(prefs.sttEngine||'auto');
+  const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  if(pref==='browser')return sr?'browser':'none';
+  if(pref==='vosk')return 'vosk';
+  if(sr)return 'browser';
+  return 'vosk';
+}
+
+/* ---------- Roteamento para os autofalantes reais ---------- */
+async function aplicarSaidaAudio(){
+  const el=ttsAudioEl;if(!el||typeof el.setSinkId!=='function')return 'default';
+  const alvo=prefs.audioOutputId||'default';
+  try{await el.setSinkId(alvo);return alvo}
+  catch(e){
+    try{await el.setSinkId('default')}catch(e2){}
+    if(alvo!=='default'){prefs.audioOutputId='default';const s=$('#audioOutputSelect');if(s)s.value='default'}
+    return 'default';
+  }
+}
+async function listarSaidasAudio(){
+  const sel=$('#audioOutputSelect');if(!sel||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  try{
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput');
+    const atual=prefs.audioOutputId||'default';
+    sel.innerHTML='';
+    const o0=document.createElement('option');o0.value='default';o0.textContent='🔊 Autofalantes padrão do aparelho';sel.appendChild(o0);
+    const vistos=new Set(['default']);
+    devs.forEach((d,i)=>{
+      if(!d.deviceId||vistos.has(d.deviceId))return;
+      vistos.add(d.deviceId);
+      const o=document.createElement('option');o.value=d.deviceId;
+      let rotulo=d.label||('Dispositivo de saída '+(i+1));
+      if(d.deviceId==='communications')rotulo+=' (canal de chamada)';
+      o.textContent=rotulo;sel.appendChild(o);
+    });
+    sel.value=Array.from(sel.options).some(o=>o.value===atual)?atual:'default';
+  }catch(e){}
+}
+
+/* ---------- Desbloqueio de autoplay (Android/iOS/Chrome) ---------- */
+function gerarTomTesteBlob(){
+  const sr=22050,dur=0.36,n=Math.floor(sr*dur);
+  const buf=new ArrayBuffer(44+n*2),view=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');view.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');view.setUint32(16,16,true);
+  view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sr,true);
+  view.setUint32(28,sr*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+  w(36,'data');view.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){
+    const t=i/sr;const f=t<0.18?660:990;
+    const env=Math.min(1,t/0.015)*Math.min(1,(dur-t)/0.04);
+    view.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*f*t)*0.32*env*32767),true);
+  }
+  return new Blob([buf],{type:'audio/wav'});
+}
+function gerarSilencioCurtoBlob(){
+  const sr=8000,n=640; // 80 ms de PCM zero (inaudível)
+  const buf=new ArrayBuffer(44+n*2),view=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');view.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');view.setUint32(16,16,true);
+  view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sr,true);
+  view.setUint32(28,sr*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+  w(36,'data');view.setUint32(40,n*2,true);
+  return new Blob([buf],{type:'audio/wav'});
+}
+let silencioUnlockUrl=null;
+function desbloquearAudio(forcar){
+  if(!ttsAudioEl)return Promise.resolve(false);
+  if(audioReproduzindoAgora||(!ttsAudioEl.paused&&!ttsAudioEl.ended))return Promise.resolve(true);
+  if(audioDesbloqueado&&!forcar)return Promise.resolve(true);
+  return new Promise(resolve=>{
+    let done=false;
+    const fin=v=>{if(done)return;done=true;clearTimeout(tm);try{ttsAudioEl.volume=volumeAtual()}catch(e){}resolve(v)};
+    const tm=setTimeout(()=>fin(false),1200);
+    try{
+      if(!silencioUnlockUrl)silencioUnlockUrl=URL.createObjectURL(gerarSilencioCurtoBlob());
+      // iOS exige muted=false para desbloquear reprodução futura fora do gesto
+      ttsAudioEl.muted=false;
+      ttsAudioEl.volume=0.01;
+      ttsAudioEl.src=silencioUnlockUrl;
+      const p=ttsAudioEl.play();
+      Promise.resolve(p).then(()=>{
+        try{ttsAudioEl.pause();ttsAudioEl.currentTime=0}catch(e){}
+        audioDesbloqueado=true;fin(true);
+      }).catch(()=>{fin(false)});
+    }catch(e){fin(false)}
+  });
+}
+
+function pararFala(){
+  ttsToken++;
+  try{if('speechSynthesis' in window)window.speechSynthesis.cancel()}catch(e){}
+  if(cancelarFalaNavegador){try{cancelarFalaNavegador()}catch(e){}cancelarFalaNavegador=null}
+  if(fetchTtsAbort){try{fetchTtsAbort.abort()}catch(e){}fetchTtsAbort=null}
+  if(ttsAudioEl){
+    try{ttsAudioEl.onended=null;ttsAudioEl.onerror=null;ttsAudioEl.onplaying=null;ttsAudioEl.ontimeupdate=null;ttsAudioEl.pause();ttsAudioEl.currentTime=0}catch(e){}
+  }
+  if(cancelarReproducaoAtual){try{cancelarReproducaoAtual()}catch(e){}cancelarReproducaoAtual=null}
+  audioReproduzindoAgora=false;
+  maxVozAtiva=false;
+  pararBargeIn();
+}
+
+function tocarBlobNoPlayer(blob, meuToken){
+  return new Promise(async resolve=>{
+    if(!ttsAudioEl||meuToken!==ttsToken)return resolve(false);
+    if(ttsBlobUrl){try{URL.revokeObjectURL(ttsBlobUrl)}catch(e){}ttsBlobUrl=null}
+    const url=URL.createObjectURL(blob);ttsBlobUrl=url;
+    let terminou=false,tmStall=0,tmTotal=0;
+    const limpar=()=>{clearTimeout(tmStall);clearTimeout(tmTotal);ttsAudioEl.onended=null;ttsAudioEl.onerror=null;ttsAudioEl.onplaying=null;ttsAudioEl.ontimeupdate=null;cancelarReproducaoAtual=null};
+    const fin=ok=>{
+      if(terminou)return;terminou=true;limpar();audioReproduzindoAgora=false;
+      if(ok){try{URL.revokeObjectURL(url)}catch(e){}if(ttsBlobUrl===url)ttsBlobUrl=null}
+      resolve(ok);
+    };
+    const armarStall=()=>{clearTimeout(tmStall);tmStall=setTimeout(()=>fin(false),15000)};
+    cancelarReproducaoAtual=()=>{try{ttsAudioEl.pause()}catch(e){}fin(false)};
+    ttsAudioEl.onended=()=>fin(true);
+    ttsAudioEl.onerror=()=>fin(false);
+    ttsAudioEl.ontimeupdate=()=>{if(!ttsAudioEl.paused)armarStall()};
+    ttsAudioEl.onplaying=()=>{
+      armarStall();
+      status('MAX falando nos autofalantes');setRobotState('talking');startVoiceVisual('max');
+    };
+    tmTotal=setTimeout(()=>fin(false),Math.max(45000,blob.size*2));
+    try{
+      audioReproduzindoAgora=true;
+      ttsAudioEl.src=url;
+      ttsAudioEl.muted=false;
+      ttsAudioEl.volume=volumeAtual();
+      ttsAudioEl.playbackRate=1;
+      await aplicarSaidaAudio();
+      if(meuToken!==ttsToken)return fin(false);
+      armarStall();
+      await ttsAudioEl.play();
+    }catch(e){fin(false)}
+  });
+}
+
+function falaNavegador(texto){
+  return new Promise(resolve=>{
+    if(!('speechSynthesis' in window))return resolve(false);
+    let finalizado=false,iniciou=false,tmStart=0,tmMax=0;
+    const ss=window.speechSynthesis;
+    const limpar=()=>{clearTimeout(tmStart);clearTimeout(tmMax);cancelarFalaNavegador=null};
+    const fin=ok=>{if(finalizado)return;finalizado=true;limpar();resolve(ok)};
+    cancelarFalaNavegador=()=>{try{ss.cancel()}catch(e){}fin(false)};
+    try{ss.cancel();ss.resume()}catch(e){}
+    setTimeout(()=>{
+      if(finalizado)return;
+      try{
+        const u=new SpeechSynthesisUtterance(texto);
+        u.lang='pt-BR';u.rate=velocidadeAtual();u.pitch=1;u.volume=volumeAtual();
+        try{
+          const vs=ss.getVoices();
+          const ptbr=vs.filter(v=>v.lang&&v.lang.toLowerCase().replace('_','-')==='pt-br');
+          const pt=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));
+          const v=ptbr.find(x=>x.localService)||ptbr[0]||pt.find(x=>x.localService)||pt[0];
+          if(v)u.voice=v;
+        }catch(e){}
+        u.onstart=()=>{iniciou=true;clearTimeout(tmStart);ultimoMotorVoz='Navegador (SpeechSynthesis)';atualizarInfoVoz();status('MAX falando pelo navegador')};
+        u.onend=()=>fin(true);
+        u.onerror=()=>fin(iniciou);
+        tmStart=setTimeout(()=>{try{ss.cancel()}catch(e){}fin(false)},5000);
+        tmMax=setTimeout(()=>{try{ss.cancel()}catch(e){}fin(false)},Math.max(20000,texto.length*180));
+        ss.speak(u);
+      }catch(e){fin(false)}
+    },120);
+  });
+}
+
+async function falaServidorAudio(texto, meuToken){
+  const ctrl=new AbortController();fetchTtsAbort=ctrl;
+  const tm=setTimeout(()=>{try{ctrl.abort()}catch(e){}},35000);
+  try{
+    const b=new URLSearchParams();
+    b.set('texto',texto);
+    b.set('velocidade',String(velocidadeAtual()));
+    if(prefs.voicePerfil)b.set('voz_perfil',prefs.voicePerfil);
+    const r=await fetch(API_BASE+'/tts',{method:'POST',headers:Object.assign({'Content-Type':'application/x-www-form-urlencoded'},authHeaders()),body:b,signal:ctrl.signal,cache:'no-store'});
+    clearTimeout(tm);
+    if(fetchTtsAbort===ctrl)fetchTtsAbort=null;
+    if(!r.ok){
+      const d=await r.json().catch(()=>({}));
+      throw new Error(detalheErro(d,'Servidor de voz HTTP '+r.status));
+    }
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(ct.includes('application/json'))throw new Error('Servidor não enviou áudio');
+    const blob=await r.blob();
+    if(meuToken!==ttsToken)return {ok:false,abortado:true};
+    if(!blob||blob.size<200)throw new Error('Áudio do servidor veio vazio');
+    const motorRaw=(r.headers.get('x-tts-engine')||'servidor').toLowerCase();
+    const nomes={piper:'Piper neural (autofalantes)',gtts:'gTTS (autofalantes)',espeak:'espeak (autofalantes)'};
+    const nomeExib=nomes[motorRaw]||('Servidor MAX · '+motorRaw+' (autofalantes)');
+    const ok=await tocarBlobNoPlayer(blob, meuToken);
+    return {ok:ok, motor:nomeExib};
+  }catch(e){
+    clearTimeout(tm);
+    if(fetchTtsAbort===ctrl)fetchTtsAbort=null;
+    if(e&&e.name==='AbortError')return {ok:false,abortado:true};
+    throw e;
+  }
+}
+
+/* Interrupção por energia do microfone: opcional (padrão desligado) para não
+   desviar áudio Bluetooth para perfil de chamada nem causar eco/auto-corte. */
+function pararBargeIn(){
+  bargeArmed=false;
+  if(bargeRaf)cancelAnimationFrame(bargeRaf);bargeRaf=0;
+  if(bargeStream){bargeStream.getTracks().forEach(t=>t.stop());bargeStream=null}
+  if(bargeCtx){try{bargeCtx.close()}catch(e){}bargeCtx=null}
+}
+async function armarBargeIn(){
+  if(!prefs.barge)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  pararBargeIn();
+  const tInicio=performance.now();
+  try{
+    bargeStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const AC=window.AudioContext||window.webkitAudioContext;bargeCtx=new AC();
+    const src=bargeCtx.createMediaStreamSource(bargeStream);
+    const an=bargeCtx.createAnalyser();an.fftSize=256;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount);
+    let acima=0;bargeArmed=true;
+    const loop=()=>{
+      if(!bargeArmed)return;
+      an.getByteFrequencyData(data);
+      let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+      const nivel=(sum/data.length)/255;
+      if(performance.now()-tInicio>1200){
+        if(nivel>0.28)acima++;else acima=Math.max(0,acima-1);
+      }
+      if(acima>=12){
+        pararFala();
+        setTimeout(()=>{try{Voice.iniciarComando({manual:false,motivo:'barge-in'})}catch(e){}},250);
+        return;
+      }
+      bargeRaf=requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){pararBargeIn()}
+}
+
+async function speak(text, opcoes){
+  opcoes=opcoes||{};
+  const voiceOn=opcoes.ignorarToggle?true:(!$('#voiceCheck')||$('#voiceCheck').checked);
+  const clean=(text||'').replace(/https?:\/\/\S+/g,'').replace(/[*_`>#~]/g,'').trim();
+  pararFala();
+  if(!voiceOn||!clean){status('MAX pronta para interagir');setRobotState('');maxVozAtiva=false;return}
+  const meuToken=++ttsToken;
+  maxVozAtiva=true;
+  if(typeof Voice!=='undefined')Voice.pararWake(false);
+  status('MAX preparando voz…');setRobotState('talking');startVoiceVisual('max');
+  if(prefs.barge)setTimeout(()=>{if(meuToken===ttsToken)armarBargeIn()},0);
+  const pref=prefs.ttsEngine||'auto';
+  const podeServidor=!!token()&&(pref==='piper'||(pref==='auto'&&(!voiceOpts||voiceOpts.tts_servidor!=='indisponivel')));
+  try{
+    let falou=false;
+    if(podeServidor){
+      try{
+        const r=await falaServidorAudio(clean, meuToken);
+        if(meuToken!==ttsToken||r.abortado)return;
+        if(r.ok){
+          ultimoMotorVoz=r.motor;falou=true;atualizarInfoVoz();
+        }
+      }catch(e){
+        if(meuToken!==ttsToken)return;
+      }
+      if(!falou&&meuToken===ttsToken){
+        if(Date.now()-avisoFallbackMostradoEm>60000){
+          avisoFallbackMostradoEm=Date.now();
+          toast('Áudio do servidor indisponível agora; usando voz do navegador como reserva.');
+        }
+      }
+    }else if(pref==='piper'&&!token()){
+      toast('Entre na Conta MAX para usar a voz do servidor nos autofalantes.');
+    }
+    if(!falou&&meuToken===ttsToken){
+      await falaNavegador(clean);
+      if(meuToken!==ttsToken)return;
+      ultimoMotorVoz='Navegador (SpeechSynthesis)';atualizarInfoVoz();
+    }
+  }finally{
+    if(meuToken===ttsToken){
+      pararBargeIn();
+      maxVozAtiva=false;
+      status('MAX pronta para interagir');setRobotState('');stopVoiceVisual();
+    }
+  }
+}
+/* ----- Localização (somente com a sua permissão) ----- */
+function obterLocalizacao(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation)return reject(new Error('Geolocalização não suportada neste navegador'));
+    navigator.geolocation.getCurrentPosition(
+      p=>resolve({lat:p.coords.latitude.toFixed(6),lon:p.coords.longitude.toFixed(6)}),
+      e=>reject(new Error(e.message||'localização negada')),
+      {enableHighAccuracy:true,timeout:8000});
+  });
+}
+/* ----- Ponte MAX PC: midia autenticada, autorizacao clicavel e painel Meu PC ----- */
+function textoExibicao(s){return String(s==null?'':s).replace(/\*\*/g,'').replace(/`/g,'')}
+function anexarMidiaEm(mid, container){
+  if(!mid||!mid.url||!container)return;
+  const wrap=document.createElement('div');
+  wrap.className='midia-wrap';
+  const info=document.createElement('div');
+  info.className='midia-carregando';
+  info.textContent='Carregando mídia do PC ('+(mid.nome||'arquivo')+')…';
+  wrap.appendChild(info);
+  container.appendChild(wrap);
+  if(chatBody&&container===chatBody)chatBody.scrollTop=chatBody.scrollHeight;
+  fetch(API_BASE+mid.url,{headers:authHeaders()})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()})
+    .then(blob=>{
+      const objUrl=URL.createObjectURL(blob);
+      info.remove();
+      const tipo=mid.tipo||'';
+      if(tipo==='imagem'||(blob.type||'').startsWith('image/')){
+        const img=document.createElement('img');
+        img.src=objUrl;img.alt=mid.nome||'Imagem do computador';
+        img.title='Clique para ampliar em nova aba';
+        img.addEventListener('click',()=>{window.open(objUrl,'_blank')});
+        wrap.appendChild(img);
+      }else if(tipo==='video'||(blob.type||'').startsWith('video/')){
+        const v=document.createElement('video');v.controls=true;v.src=objUrl;wrap.appendChild(v);
+      }else if(tipo==='audio'||(blob.type||'').startsWith('audio/')){
+        const a=document.createElement('audio');a.controls=true;a.src=objUrl;wrap.appendChild(a);
+      }else{
+        const a=document.createElement('a');a.href=objUrl;a.download=mid.nome||'arquivo';a.textContent='⬇ Baixar '+(mid.nome||'arquivo');wrap.appendChild(a);
+      }
+      if(chatBody)chatBody.scrollTop=chatBody.scrollHeight;
+    })
+    .catch(e=>{info.textContent='Não foi possível carregar a mídia: '+e.message});
+}
+async function responderAutorizacao(aut, acao, card){
+  const msgEl=card.querySelector('.auth-status');
+  const btns=card.querySelectorAll('button');
+  btns.forEach(b=>b.disabled=true);
+  if(msgEl)msgEl.textContent=acao==='aprovar'?'Autorizado! Executando no computador (pode levar alguns segundos)…':'Recusando pedido…';
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),110000);
+  try{
+    const body=new URLSearchParams();body.set('token',aut.token);
+    const r=await fetch(API_BASE+'/autorizacoes/'+aut.id+'/'+acao,{method:'POST',headers:authHeaders(),body,signal:ctrl.signal});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(detalheErro(data,'Erro '+r.status));
+    const texto=data.mensagem||'Pronto.';
+    if(msgEl)msgEl.textContent=textoExibicao(texto);
+    if(acao==='aprovar'){
+      if(data.midia)anexarMidiaEm(data.midia,card);
+      const novo=addMessage('assistant',textoExibicao(texto));
+      if(data.midia)anexarMidiaEm(data.midia,novo);
+      speak(texto).then(()=>{try{Voice.afterReply()}catch(e){}}).catch(()=>{});
+    }else{
+      addMessage('assistant',textoExibicao(texto));
+    }
+  }catch(e){
+    btns.forEach(b=>b.disabled=false);
+    if(msgEl)msgEl.textContent='Não consegui concluir: '+(e.name==='AbortError'?'tempo esgotado aguardando o PC':e.message)+'. Você pode tentar novamente ou digitar: autorizo '+aut.token;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+function renderAutorizacaoCard(aut, container){
+  if(!aut||!aut.id||!aut.token)return;
+  const alvo=container||chatBody;
+  const card=document.createElement('div');
+  card.className='auth-card';
+  const tit=document.createElement('div');tit.className='auth-titulo';tit.textContent='🔐 Autorização necessária para agir no seu PC';
+  const desc=document.createElement('div');desc.className='auth-desc';desc.textContent=textoExibicao(aut.descricao||'Ação solicitada no computador local');
+  const code=document.createElement('div');code.className='auth-code';code.textContent='Código: '+aut.token+' (ou responda: autorizo '+aut.token+')';
+  const st=document.createElement('div');st.className='auth-status pc-hint';st.textContent='Nada foi executado ainda. Escolha abaixo:';
+  const row=document.createElement('div');row.className='auth-btns';
+  const bOk=document.createElement('button');bOk.type='button';bOk.className='auth-ok';bOk.textContent='✅ Autorizar agora';
+  const bNo=document.createElement('button');bNo.type='button';bNo.className='auth-no';bNo.textContent='❌ Recusar';
+  bOk.addEventListener('click',()=>responderAutorizacao(aut,'aprovar',card));
+  bNo.addEventListener('click',()=>responderAutorizacao(aut,'recusar',card));
+  row.appendChild(bOk);row.appendChild(bNo);
+  card.appendChild(tit);card.appendChild(desc);card.appendChild(code);card.appendChild(st);card.appendChild(row);
+  alvo.appendChild(card);
+  if(chatBody)chatBody.scrollTop=chatBody.scrollHeight;
+}
+
+function mkEl(tag, cls, texto){const e=document.createElement(tag);if(cls)e.className=cls;if(texto!=null)e.textContent=texto;return e}
+function abrirJanelaPC(){
+  const w=$('#pcWindow');
+  w.classList.remove('hidden-panel');
+  w.classList.add('open');
+  carregarStatusPC();
+}
+function fmtSeg(s){if(s==null)return 'agora';if(s<60)return s+'s';return Math.round(s/60)+' min'}
+function renderTelemetria(info){
+  const grid=mkEl('div','pc-kv');
+  const add=(rotulo,valor)=>{if(valor!==null&&valor!==undefined&&valor!=='')grid.appendChild(mkEl('div','',rotulo+': '+valor))};
+  if(info.cpu_percent!==undefined)add('CPU',info.cpu_percent+'%'+(info.cpu_nucleos?' ('+info.cpu_nucleos+' núcleos)':''));
+  if(info.temperatura_cpu_c!=null)add('Temp. CPU',info.temperatura_cpu_c+' °C');
+  if(info.memoria)add('RAM',info.memoria.percentual+'% ('+info.memoria.usada_mb+' / '+info.memoria.total_mb+' MB)');
+  if(info.disco_home)add('Disco livre',info.disco_home.livre_gb+' GB de '+info.disco_home.total_gb+' GB');
+  if(info.bateria&&info.bateria.presente)add('Bateria',info.bateria.percentual+'% ('+(info.bateria.status||'')+')');
+  if(info.volume)add('Volume',(info.volume.volume!=null?info.volume.volume+'%':'?')+(info.volume.mudo?' · mudo':''));
+  if(info.brilho!=null)add('Brilho',Math.round(info.brilho)+'%');
+  if(info.ip_local)add('IP local',info.ip_local);
+  if(info.uptime_min!=null)add('Ligado há',info.uptime_min>=60?Math.floor(info.uptime_min/60)+'h '+Math.round(info.uptime_min%60)+'min':info.uptime_min+' min');
+  if(info.sistema)add('Sistema',info.sistema);
+  return grid;
+}
+async function carregarStatusPC(){
+  const box=$('#pcStatusBox'), lista=$('#pcListaAgentes');
+  if(!token()){
+    box.textContent='Entre na sua conta master (ícone 👤) para conectar e controlar seu computador pela MAX.';
+    lista.innerHTML='';
+    return;
+  }
+  try{
+    const r=await fetch(API_BASE+'/agente/status',{headers:authHeaders()});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){box.textContent=detalheErro(d,'Não foi possível ler o status (HTTP '+r.status+')');return}
+    box.innerHTML='';
+    const pill=mkEl('span','pc-pill '+(d.ponte_ativa?'on':'off'),d.ponte_ativa?'● PC ONLINE':'○ PC OFFLINE');
+    box.appendChild(pill);
+    box.appendChild(document.createTextNode(' '+(d.resumo||'')));
+    lista.innerHTML='';
+    (d.agentes||[]).forEach(a=>{
+      const card=mkEl('div','pc-card');
+      card.style.marginBottom='8px';
+      const cab=mkEl('div');
+      const tit=mkEl('strong','',(a.online?'🟢 ':'⚪ ')+(a.nome||a.hostname||'Computador'));
+      cab.appendChild(tit);
+      cab.appendChild(document.createTextNode('  '));
+      cab.appendChild(mkEl('span','pc-pill '+(a.online?'on':'off'),a.online?'online':'offline · há '+fmtSeg(a.ultimo_heartbeat_seg)));
+      card.appendChild(cab);
+      const info=a.info||{};
+      card.appendChild(renderTelemetria(info));
+      if(Array.isArray(info.capacidades)&&info.capacidades.length){
+        const caps=mkEl('div','pc-caps');
+        info.capacidades.forEach(c=>caps.appendChild(mkEl('span','',c)));
+        card.appendChild(caps);
+      }
+      const btnRev=mkEl('button','toolbtn pc-revogar','Revogar acesso deste PC');
+      btnRev.type='button';
+      btnRev.addEventListener('click',async ()=>{
+        if(!confirm('Revogar o acesso de "'+(a.nome||a.hostname)+'"? O agente local perderá a autorização imediatamente.'))return;
+        btnRev.disabled=true;
+        try{
+          const b=new URLSearchParams();b.set('agente_id',String(a.id));
+          const rr=await fetch(API_BASE+'/agente/revogar',{method:'POST',headers:authHeaders(),body:b});
+          const dd=await rr.json().catch(()=>({}));
+          toast(dd.mensagem||dd.detail||(rr.ok?'Revogado':'Erro ao revogar'));
+          carregarStatusPC();
+        }catch(e){toast('Erro ao revogar: '+e.message);btnRev.disabled=false}
+      });
+      card.appendChild(btnRev);
+      lista.appendChild(card);
+    });
+  }catch(e){
+    box.textContent='Falha ao consultar a ponte do PC: '+e.message;
+  }
+}
+
+let pcUltimoComando='';
+$('#pcTopBtn').addEventListener('click',abrirJanelaPC);
+$('#pcRefreshBtn').addEventListener('click',()=>carregarStatusPC());
+$('#pcBaixarAgente').addEventListener('click',async ()=>{
+  try{
+    const r=await fetch(API_BASE+'/agente/download');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const blob=await r.blob();
+    const u=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=u;a.download='agente_max.py';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),10000);
+    toast('agente_max.py baixado! Agora gere o código de pareamento.');
+  }catch(e){toast('Não consegui baixar o agente: '+e.message)}
+});
+$('#pcGerarCodigo').addEventListener('click',async ()=>{
+  if(!token()){toast('Entre na conta master primeiro (ícone 👤)');$('#loginWindow').classList.add('open');return}
+  try{
+    const r=await fetch(API_BASE+'/agente/pareamento/codigo',{method:'POST',headers:authHeaders()});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(detalheErro(d,'HTTP '+r.status));
+    $('#pcCodigoTexto').textContent=d.codigo;
+    $('#pcCodigoValidade').textContent='Código válido por '+(d.validade||'10 minutos')+', de uso único.';
+    pcUltimoComando='python3 agente_max.py --parear '+d.codigo+' --instalar';
+    $('#pcComandoTerminal').textContent=pcUltimoComando;
+    $('#pcPareamentoBox').style.display='block';
+  }catch(e){toast('Erro ao gerar código: '+e.message)}
+});
+$('#pcCopiarComando').addEventListener('click',async ()=>{
+  if(!pcUltimoComando)return;
+  try{await navigator.clipboard.writeText(pcUltimoComando);toast('Comando copiado! Cole no terminal do PC.')}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=pcUltimoComando;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('Comando copiado!')}catch(err){toast('Selecione e copie o comando manualmente.')}
+    ta.remove();
+  }
+});
+document.querySelectorAll('[data-pc-test]').forEach(btn=>btn.addEventListener('click',async ()=>{
+  const box=$('#pcResultadoBox');
+  box.style.display='block';
+  box.textContent='Enviando comando para o PC...';
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),90000);
+  try{
+    const b=new URLSearchParams();
+    b.set('acao',btn.dataset.pcTest||'info_sistema');
+    b.set('parametros',btn.dataset.pcParams||'{}');
+    const r=await fetch(API_BASE+'/agente/comando',{method:'POST',headers:authHeaders(),body:b,signal:ctrl.signal});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){box.textContent=detalheErro(d,'Erro HTTP '+r.status);return}
+    box.textContent=textoExibicao(d.resposta||d.mensagem||'Comando concluído.');
+    if(d.midia)anexarMidiaEm(d.midia,box);
+    if(d.autorizacao)renderAutorizacaoCard(d.autorizacao,box);
+    carregarStatusPC();
+  }catch(e){
+    box.textContent='Erro ao falar com o PC: '+(e.name==='AbortError'?'tempo esgotado (o agente está online?)':e.message);
+  }finally{clearTimeout(timer)}
+}));
+setInterval(()=>{
+  const w=$('#pcWindow');
+  if(w&&w.classList.contains('open')&&document.visibilityState==='visible')carregarStatusPC();
+},15000);
+
+/* ----- Envio para o backend real da MAX: POST /chat (formulário) ----- */
+async function send(text){
+  text=(text||'').trim();if(!text||busy)return;
+  busy=true;
+  let toSend=text;
+  if($('#locationCheck')&&$('#locationCheck').checked){
+    if(!lastLocation){try{lastLocation=await obterLocalizacao()}catch(e){}}
+    if(lastLocation)toSend=text+'\n[Localização atual do usuário: latitude '+lastLocation.lat+', longitude '+lastLocation.lon+']';
+  }
+  addMessage('user',text);updateHistory(text);message.value='';
+  status('Processando sua mensagem');setRobotState('talking');
+  const thinking=addMessage('assistant','Analisando sua solicitação…');
+  try{
+    const body=new URLSearchParams();body.set('mensagem',toSend);
+    const res=await fetch(API_BASE+'/chat',{method:'POST',headers:authHeaders(),body});
+    const data=await res.json().catch(()=>({}));
+    if(res.status===401||res.status===403){
+      thinking.textContent='Para conversar com a MAX, entre na sua conta (ícone 👤 no topo) ou crie uma conta e tente novamente.';
+      status('Aguardando login');setRobotState('');$('#loginWindow').classList.add('open');
+      toast('Entre na Conta MAX para continuar');
+      return;
+    }
+    if(!res.ok)throw new Error(detalheErro(data,'Erro '+res.status+' na comunicação'));
+    const reply=data.resposta||'Não obtive resposta. Tente novamente.';
+    thinking.textContent=textoExibicao(reply);
+    history.push({role:'user',content:text},{role:'assistant',content:reply});
+    if(history.length>40)history=history.slice(-40);
+    if(data.midia)anexarMidiaEm(data.midia,thinking);
+    if(data.autorizacao&&data.autorizacao.token){
+      renderAutorizacaoCard(data.autorizacao);
+    }
+    speak(reply).then(()=>{try{Voice.afterReply()}catch(e){}}).catch(()=>{});
+  }catch(e){
+    thinking.textContent='Não consegui conectar ao backend da MAX. Verifique a conexão e tente novamente. ('+e.message+')';
+    status('Falha na conexão');setRobotState('');
+  }finally{
+    busy=false;chatBody.scrollTop=chatBody.scrollHeight;
+  }
+}
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault();send(message.value)});
+message.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(message.value)}});
+/* =====================================================================
+   STT (NAVEGADOR/VOSK) + WAKE WORD “OLÁ MAX” + ORQUESTRAÇÃO DE TURNOS
+   ===================================================================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const Voice={
+  wakeRec:null, wakeAtivo:false, wakeDesejado:false, wakeTimer:0,
+  cmdRec:null, cmdAtivo:false,
+  recorder:null, chunks:[], recStream:null, gravando:false, silencioRAF:0,
+
+  /* ---------- Wake word ---------- */
+  ehChamadaWake(texto){
+    const s=' '+String(texto||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+    if(/ (ola|oi|ei|e ai|hey) max /.test(s))return true;
+    const limpa=s.trim();
+    if(limpa==='max')return true;
+    if(/^max [a-z ]{0,20}$/.test(limpa))return true;
+    return false;
+  },
+  atualizarBotaoWake(){
+    const b=$('#wakeTopBtn');if(!b)return;
+    b.classList.toggle('wake-on',!!this.wakeDesejado);
+    b.classList.toggle('listening',!!this.wakeAtivo);
+  },
+  iniciarWake(){
+    if(!SR){
+      toast('“Olá MAX” precisa do reconhecimento de voz do navegador (Chrome/Edge).');
+      const w=$('#wakeCheck');if(w)w.checked=false;prefs.wake=false;
+      this.atualizarBotaoWake();return;
+    }
+    this.wakeDesejado=true;prefs.wake=true;
+    const w=$('#wakeCheck');if(w)w.checked=true;
+    this.atualizarBotaoWake();
+    toast('Modo mãos livres: diga “Olá MAX”');
+    if(!maxVozAtiva){status('Aguardando “Olá MAX”…')}
+    this._loopWake();
+  },
+  _loopWake(){
+    if(!this.wakeDesejado||this.cmdAtivo||this.gravando||this.wakeAtivo||maxVozAtiva)return;
+    let rec;
+    try{rec=new SR()}catch(e){this.wakeTimer=setTimeout(()=>this._loopWake(),1200);return}
+    rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;
+    this.wakeRec=rec;this.wakeAtivo=true;this.atualizarBotaoWake();
+    rec.onresult=e=>{
+      let t='';
+      for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';
+      if(this.ehChamadaWake(t)){
+        this.pararWake(false);
+        this._beep();
+        this.iniciarComando({manual:false,motivo:'wake'});
+      }
+    };
+    rec.onerror=ev=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        this.wakeDesejado=false;prefs.wake=false;
+        const w=$('#wakeCheck');if(w)w.checked=false;
+        toast('Permissão de microfone negada para o “Olá MAX”.');
+      }
+    };
+    rec.onend=()=>{
+      this.wakeAtivo=false;this.wakeRec=null;this.atualizarBotaoWake();
+      if(this.wakeDesejado&&!this.cmdAtivo&&!this.gravando&&!maxVozAtiva){
+        clearTimeout(this.wakeTimer);
+        this.wakeTimer=setTimeout(()=>this._loopWake(),650);
+      }
+    };
+    try{rec.start()}catch(e){
+      this.wakeAtivo=false;
+      clearTimeout(this.wakeTimer);
+      this.wakeTimer=setTimeout(()=>this._loopWake(),1200);
+    }
+  },
+  pararWake(desativar){
+    if(desativar){this.wakeDesejado=false;prefs.wake=false;const w=$('#wakeCheck');if(w)w.checked=false}
+    clearTimeout(this.wakeTimer);
+    if(this.wakeRec){try{this.wakeRec.onend=null;this.wakeRec.stop()}catch(e){}this.wakeRec=null}
+    this.wakeAtivo=false;this.atualizarBotaoWake();
+  },
+  _beep(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;const c=new AC();
+      const o=c.createOscillator(),g=c.createGain();
+      o.frequency.value=880;o.type='sine';g.gain.value=.08;
+      o.connect(g);g.connect(c.destination);o.start();
+      g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.16);
+      o.stop(c.currentTime+.18);
+      setTimeout(()=>c.close().catch(()=>{}),300);
+    }catch(e){}
+  },
+
+  /* ---------- Comando de voz (STT) ---------- */
+  async iniciarComando(opcoes){
+    opcoes=opcoes||{};
+    if(this.cmdAtivo||this.gravando)return;
+    pararFala();
+    this.pararWake(false);
+    const motor=escolherSTT();
+    if(motor==='none'){
+      addMessage('assistant','Reconhecimento de voz do navegador indisponível. Use Chrome/Edge ou escolha “Servidor MAX · Vosk” em Configurações (com login).');
+      toast('STT indisponível neste navegador');
+      this._destravar();return;
+    }
+    if(motor==='vosk'){await this._iniciarVosk();return}
+    this._iniciarBrowser();
+  },
+  _iniciarBrowser(){
+    if(!SR){this._iniciarVosk();return}
+    let rec;
+    try{rec=new SR()}catch(e){toast('Não foi possível abrir o microfone.');this._destravar();return}
+    rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;
+    this.cmdRec=rec;this.cmdAtivo=true;listenError=false;isListening=true;
+    let final='';
+    $('#micBtn').classList.add('active');
+    status('Ouvindo você…');setRobotState('listening');startVoiceVisual('user');
+    rec.onstart=()=>{this.permissaoMic='granted'};
+    rec.onresult=e=>{
+      let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;
+      final=t;message.value=t;
+    };
+    rec.onerror=ev=>{
+      listenError=true;
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        this.permissaoMic='denied';toast('Permissão de microfone negada. Autorize no navegador.');
+      }else if(ev.error==='no-speech'){
+        /* silêncio: onend trata */
+      }else if(ev.error!=='aborted'){
+        toast('Erro no microfone: '+ev.error);
+      }
+    };
+    rec.onend=()=>{
+      const texto=(final||message.value||'').trim();
+      this.cmdAtivo=false;this.cmdRec=null;isListening=false;
+      $('#micBtn').classList.remove('active');stopVoiceVisual();setRobotState('');
+      if(listenError){this._destravar();return}
+      if(texto){message.value='';send(texto)}
+      else{status('MAX pronta para interagir');this._destravar()}
+    };
+    try{rec.start()}catch(e){
+      this.cmdAtivo=false;isListening=false;
+      $('#micBtn').classList.remove('active');stopVoiceVisual();
+      toast('Não foi possível iniciar o microfone.');this._destravar();
+    }
+  },
+  async _iniciarVosk(){
+    if(!token()){
+      toast('Entre na Conta MAX para usar o Vosk no servidor.');
+      $('#loginWindow').classList.add('open');this._destravar();return;
+    }
+    if(voiceOpts&&voiceOpts.stt!=='vosk'){
+      toast('Vosk indisponível no servidor; usando o navegador.');
+      if(SR)return this._iniciarBrowser();
+      this._destravar();return;
+    }
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      this.permissaoMic='granted';
+    }catch(e){
+      toast('Permissão de microfone negada.');this._destravar();return;
+    }
+    this.recStream=stream;
+    let mime='';
+    if(window.MediaRecorder){
+      for(const c of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']){
+        try{if(MediaRecorder.isTypeSupported(c)){mime=c;break}}catch(e){}
+      }
+    }
+    let mr;
+    try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}
+    catch(e){stream.getTracks().forEach(t=>t.stop());toast('Gravação não suportada; use o Chrome.');this._destravar();return}
+    this.recorder=mr;this.chunks=[];this.gravando=true;
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)this.chunks.push(e.data)};
+    mr.onstop=async()=>{
+      const blob=new Blob(this.chunks,{type:mr.mimeType||'audio/webm'});
+      this.chunks=[];this.gravando=false;
+      if(this.voskCtx){try{this.voskCtx.close()}catch(e){}this.voskCtx=null}
+      $('#micBtn').classList.remove('active');isListening=false;stopVoiceVisual();setRobotState('');
+      if(blob.size<900){toast('Não ouvi nenhuma fala.');this._destravar();return}
+      status('Transcrevendo no servidor (Vosk)…');
+      try{
+        const fd=new FormData();fd.append('arquivo',blob,'comando.webm');
+        const r=await fetch(API_BASE+'/stt',{method:'POST',headers:authHeaders(),body:fd});
+        const d=await r.json().catch(()=>({}));
+        if(!r.ok)throw new Error(detalheErro(d,'Falha no STT '+r.status));
+        const texto=(d.texto||'').trim();
+        if(!texto){toast('Não entendi o áudio.');this._destravar();return}
+        message.value='';send(texto);
+      }catch(e){
+        toast('STT do servidor falhou: '+e.message);this._destravar();
+      }
+    };
+    mr.start(250);
+    isListening=true;$('#micBtn').classList.add('active');
+    status('Gravando… fale agora (toque no mic para enviar)');
+    setRobotState('listening');startVoiceVisual('user');
+    /* corte por silêncio (energia local) */
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();this.voskCtx=ctx;
+      const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();
+      an.fftSize=256;src.connect(an);const data=new Uint8Array(an.frequencyBinCount);
+      let falou=false,ultimaVoz=0;const inicio=Date.now();
+      const tick=()=>{
+        if(!this.gravando)return;
+        an.getByteFrequencyData(data);
+        let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+        const nivel=(sum/data.length)/255;
+        if(nivel>0.055){falou=true;ultimaVoz=Date.now()}
+        if(falou&&Date.now()-ultimaVoz>1400){this.pararComando();return}
+        if(Date.now()-inicio>25000){this.pararComando();return}
+        this.silencioRAF=requestAnimationFrame(tick);
+      };
+      tick();
+    }catch(e){/* se não der para medir, o usuário para no botão */}
+  },
+  pararComando(){
+    if(this.cmdAtivo&&this.cmdRec){try{this.cmdRec.stop()}catch(e){}}
+    if(this.gravando){
+      cancelAnimationFrame(this.silencioRAF);
+      try{if(this.recorder&&this.recorder.state!=='inactive')this.recorder.stop()}catch(e){}
+      if(this.recStream){this.recStream.getTracks().forEach(t=>t.stop());this.recStream=null}
+    }
+  },
+  _destravar(){
+    /* após falha ou silêncio, volta ao wake se ele estava ativo */
+    if(this.wakeDesejado)setTimeout(()=>this._loopWake(),500);
+    else{status('MAX pronta para interagir');this.atualizarBotaoWake()}
+  },
+  afterReply(){
+    /* a fala da MAX terminou: espera o som dissipar nos autofalantes e retoma escuta */
+    if(this.cmdAtivo||this.gravando||maxVozAtiva)return;
+    if(prefs.continuous){
+      setTimeout(()=>{if(prefs.continuous&&!this.cmdAtivo&&!this.gravando&&!maxVozAtiva)this.iniciarComando({manual:false,motivo:'continua'})},850);
+    }else if(this.wakeDesejado){
+      setTimeout(()=>this._loopWake(),700);
+    }
+  },
+  setWake(ligar){if(ligar)this.iniciarWake();else this.pararWake(true)}
+};
+/* Botão do microfone: toque interrompe a fala e/ou inicia/para o comando */
+$('#micBtn').addEventListener('click',()=>{
+  if($('#micCheck')&&!$('#micCheck').checked){toast('Microfone desativado nas Configurações.');return}
+  if(Voice.cmdAtivo||Voice.gravando){Voice.pararComando();return}
+  Voice.iniciarComando({manual:true});
+});
+/* Botão superior do wake word */
+$('#wakeTopBtn').addEventListener('click',()=>{
+  if(Voice.wakeDesejado){Voice.pararWake(true);toast('Modo mãos livres desligado');status('MAX pronta para interagir')}
+  else{Voice.iniciarWake()}
+});
+/* Conversa contínua força a saída de voz ligada */
+$('#continuousCheck').addEventListener('change',e=>{if(e.target.checked){const v=$('#voiceCheck');if(v&&!v.checked){v.checked=true;toast('A voz da MAX foi ativada para a conversa contínua.')}}});
+/* ----- Conta MAX: login, cadastro e código 2FA ----- */
+function loginMsg(t){const el=$('#loginMsg');if(el)el.textContent=t||''}
+function updateAccountUI(){
+  const nome=localStorage.getItem('max_user_name')||'';
+  const nivel=localStorage.getItem('max_user_level')||'';
+  const logged=!!token();
+  $('#userInfo').textContent=logged?((nome||'Usuário')+' · '+(nivel||'conta')):'Não conectado';
+  $('#logoutBtn').style.display=logged?'block':'none';
+  $('#authHint').textContent=logged?('Você está conectado como '+(nome||'')+'.'):('Entre para conversar com a MAX e salvar suas preferências.');
+}
+function salvarSessao(d,email){
+  localStorage.setItem('max_token',d.access_token);
+  if(d.nome)localStorage.setItem('max_user_name',d.nome);
+  localStorage.setItem('max_is_master',String(!!d.is_master));
+  localStorage.setItem('max_user_level',d.nivel_acesso||(d.is_master?'master':'guest'));
+  localStorage.setItem('max_user_email',email);
+  updateAccountUI();
+}
+async function handleAuth(){
+  const email=$('#loginEmail').value.trim().toLowerCase();
+  const senha=$('#loginPassword').value;
+  loginMsg('');
+  if(pending2faUserId){
+    const cod=$('#loginCode').value.trim();
+    if(!cod){loginMsg('Digite o código do seu aplicativo autenticador.');return}
+    try{
+      const b=new URLSearchParams();b.set('usuario_id',String(pending2faUserId));b.set('codigo',cod);
+      const r=await fetch(API_BASE+'/auth/2fa/verify',{method:'POST',body:b});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(detalheErro(d,'Código 2FA inválido'));
+      pending2faUserId=null;$('#twofaRow').style.display='none';$('#loginCode').value='';$('#authSubmit').textContent='Entrar';
+      salvarSessao(d,email);
+      $('#loginWindow').classList.remove('open');
+      toast('Bem-vindo(a), '+(d.nome||'')+'!');
+      sincronizarPreferencias();
+    }catch(e){loginMsg(e.message)}
+    return;
+  }
+  if(!email||!senha){loginMsg('Informe e-mail e senha.');return}
+  $('#authSubmit').disabled=true;
+  try{
+    if(authMode==='register'){
+      const nome=$('#loginName').value.trim();
+      if(!nome){loginMsg('Informe seu nome para criar a conta.');return}
+      const b=new URLSearchParams();b.set('nome',nome);b.set('email',email);b.set('senha',senha);
+      const r=await fetch(API_BASE+'/auth/register',{method:'POST',body:b});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(detalheErro(d,'Não foi possível criar a conta'));
+      toast('Conta criada. Entrando…');
+    }
+    const b=new URLSearchParams();b.set('username',email);b.set('password',senha);
+    const r=await fetch(API_BASE+'/auth/login',{method:'POST',body:b});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(detalheErro(d,'E-mail ou senha incorretos'));
+    if(d.requer_2fa){
+      pending2faUserId=d.usuario_id;$('#twofaRow').style.display='block';$('#authSubmit').textContent='Verificar código';
+      loginMsg('Digite o código do autenticador para concluir o login.');
+      setTimeout(()=>$('#loginCode').focus(),100);
+      return;
+    }
+    salvarSessao(d,email);
+    $('#loginWindow').classList.remove('open');
+    toast('Bem-vindo(a), '+(d.nome||'')+'!');
+    sincronizarPreferencias();
+  }catch(e){
+    loginMsg(e.message);
+  }finally{
+    $('#authSubmit').disabled=false;
+  }
+}
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();handleAuth()});
+$('#toggleAuth').addEventListener('click',()=>{
+  authMode=(authMode==='login')?'register':'login';
+  pending2faUserId=null;$('#twofaRow').style.display='none';
+  $('#nameRow').style.display=(authMode==='register')?'block':'none';
+  $('#authSubmit').textContent=(authMode==='register')?'Criar conta e entrar':'Entrar';
+  $('#toggleAuth').textContent=(authMode==='register')?'Já tenho conta':'Criar conta';
+  loginMsg('');
+});
+$('#logoutBtn').addEventListener('click',()=>{
+  ['max_token','max_master_token','max_user_name','max_user_level','max_is_master','max_user_email'].forEach(k=>localStorage.removeItem(k));
+  pending2faUserId=null;updateAccountUI();loginMsg('');toast('Sessão encerrada');
+});
+$('#accountBtn').addEventListener('click',()=>$('#loginWindow').classList.toggle('open'));
+async function verificarSessao(){
+  if(!token()){updateAccountUI();return}
+  try{
+    const r=await fetch(API_BASE+'/auth/me',{headers:authHeaders()});
+    if(r.status===401){['max_token','max_master_token','max_user_name','max_user_level','max_is_master'].forEach(k=>localStorage.removeItem(k))}
+    else if(r.ok){
+      const d=await r.json();
+      if(d.nome)localStorage.setItem('max_user_name',d.nome);
+      localStorage.setItem('max_is_master',String(!!d.is_master));
+      if(d.is_master)localStorage.setItem('max_user_level','master');
+    }
+  }catch(e){}
+  updateAccountUI();
+}
+/* ----- Preferências (aparelho + conta MAX) ----- */
+function aplicarTema(t){
+  document.documentElement.style.setProperty('--blue',t==='Roxo cósmico'?'#a45cff':t==='Verde holográfico'?'#18d6a0':'#168cff');
+  document.documentElement.style.setProperty('--cyan',t==='Roxo cósmico'?'#d09aff':t==='Verde holográfico'?'#72ffd5':'#39e7ff');
+}
+function aplicarPrefs(r){
+  $('#robotCheck').checked=!!r.robot;$('#globeCheck').checked=!!r.globe;$('#ringsCheck').checked=!!r.rings;
+  $('#motionCheck').checked=!!r.motion;$('#voiceCheck').checked=!!r.voice;$('#micCheck').checked=!!r.mic;
+  $('#locationCheck').checked=!!r.location;
+  $('#wakeCheck').checked=!!r.wake;$('#continuousCheck').checked=!!r.continuous;
+  $('#bargeCheck').checked=!!r.barge;
+  if(r.sttEngine)$('#sttEngineSelect').value=r.sttEngine;
+  if(r.ttsEngine)$('#ttsEngineSelect').value=r.ttsEngine;
+  if(r.voicePerfil)$('#voicePerfilSelect').value=r.voicePerfil;
+  const vol=Math.max(0,Math.min(100,parseInt(r.volume,10)||0));
+  $('#volumeRange').value=vol;$('#volumeLabel').textContent=vol+'%';
+  if(r.speed)$('#speedSelect').value=String(r.speed);
+  if(r.theme)$('#themeSelect').value=r.theme;
+  if(r.style)$('#styleSelect').value=r.style;
+  aplicarTema(r.theme||'Azul neon');
+  listarSaidasAudio().then(()=>{aplicarSaidaAudio()});
+  if(typeof Voice!=='undefined')Voice.atualizarBotaoWake();
+}
+function lerPrefs(){
+  return {
+    robot:$('#robotCheck').checked,globe:$('#globeCheck').checked,rings:$('#ringsCheck').checked,
+    motion:$('#motionCheck').checked,voice:$('#voiceCheck').checked,mic:$('#micCheck').checked,
+    location:$('#locationCheck').checked,wake:$('#wakeCheck').checked,continuous:$('#continuousCheck').checked,
+    barge:$('#bargeCheck').checked,
+    sttEngine:$('#sttEngineSelect').value,ttsEngine:$('#ttsEngineSelect').value,
+    voicePerfil:$('#voicePerfilSelect').value,audioOutputId:$('#audioOutputSelect').value||'default',
+    volume:Math.max(0,Math.min(100,parseInt($('#volumeRange').value,10)||0)),
+    speed:$('#speedSelect').value,
+    theme:$('#themeSelect').value,style:$('#styleSelect').value
+  };
+}
+async function sincronizarPreferencias(){
+  carregarOpcoesVoz();
+  if(!token())return;
+  try{
+    const r=await fetch(API_BASE+'/preferencias',{headers:authHeaders(),cache:'no-store'});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(typeof d.voz_saida_ativo==='boolean'){$('#voiceCheck').checked=d.voz_saida_ativo;prefs.voice=d.voz_saida_ativo}
+    if(typeof d.microfone_ativo==='boolean'){$('#micCheck').checked=d.microfone_ativo;prefs.mic=d.microfone_ativo}
+    // O motor de saída (auto/servidor/navegador) e o autofalante ficam na preferência deste aparelho.
+    // No backend sincronizamos volume, velocidade e perfil de voz (que também valem no servidor).
+    if(d.volume!==undefined&&d.volume!==null){
+      const v=Math.round(parseFloat(String(d.volume).replace(',','.'))*100);
+      if(isFinite(v)){const vc=Math.max(0,Math.min(100,v));prefs.volume=vc;$('#volumeRange').value=vc;$('#volumeLabel').textContent=vc+'%'}
+    }
+    if(d.voz_velocidade){
+      const alvo=parseFloat(String(d.voz_velocidade).replace(',','.'));
+      if(isFinite(alvo)){
+        const ops=Array.from($('#speedSelect').options).map(o=>o.value);
+        let melhor=ops[0];ops.forEach(op=>{if(Math.abs(parseFloat(op)-alvo)<Math.abs(parseFloat(melhor)-alvo))melhor=op});
+        $('#speedSelect').value=melhor;prefs.speed=melhor;
+      }
+    }
+    if(d.voz_perfil==='masculina'||d.voz_perfil==='feminina'){
+      $('#voicePerfilSelect').value=d.voz_perfil;prefs.voicePerfil=d.voz_perfil;
+    }
+    if(ttsAudioEl)ttsAudioEl.volume=volumeAtual();
+  }catch(e){}
+}
+/* Controles de áudio ao vivo + escolha/teste de autofalantes */
+$('#volumeRange').addEventListener('input',e=>{
+  const v=parseInt(e.target.value,10)||0;
+  $('#volumeLabel').textContent=v+'%';prefs.volume=v;
+  if(ttsAudioEl)ttsAudioEl.volume=volumeAtual();
+});
+$('#audioOutputSelect').addEventListener('change',async e=>{
+  prefs.audioOutputId=e.target.value||'default';
+  localStorage.setItem('max_ui_prefs',JSON.stringify(prefs));
+  await aplicarSaidaAudio();
+  toast('Saída de som atualizada');
+});
+$('#ttsEngineSelect').addEventListener('change',e=>{prefs.ttsEngine=e.target.value});
+$('#speedSelect').addEventListener('change',e=>{prefs.speed=e.target.value});
+$('#voicePerfilSelect').addEventListener('change',e=>{prefs.voicePerfil=e.target.value});
+$('#bargeCheck').addEventListener('change',e=>{prefs.barge=e.target.checked;if(!prefs.barge)pararBargeIn()});
+$('#pickAudioBtn').addEventListener('click',async ()=>{
+  await desbloquearAudio(true);
+  if(navigator.mediaDevices&&navigator.mediaDevices.selectAudioOutput){
+    try{
+      const dev=await navigator.mediaDevices.selectAudioOutput();
+      if(dev&&dev.deviceId){
+        prefs.audioOutputId=dev.deviceId;
+        localStorage.setItem('max_ui_prefs',JSON.stringify(prefs));
+        await aplicarSaidaAudio();
+        await listarSaidasAudio();
+        toast('Saída selecionada: '+(dev.label||'Autofalantes'));
+        testarSom();
+      }
+    }catch(e){
+      if(e&&(e.name==='NotAllowedError'||e.name==='AbortError'))return;
+      toast('Não foi possível abrir o seletor de autofalantes; use a lista “Saída de som”.');
+    }
+  }else{
+    await listarSaidasAudio();
+    toast('Escolha o autofalante na lista “Saída de som” (ou deixe no padrão do aparelho).');
+  }
+});
+async function testarSom(){
+  await desbloquearAudio(true);
+  pararFala();
+  const meuToken=++ttsToken;
+  status('Testando autofalantes…');
+  await tocarBlobNoPlayer(gerarTomTesteBlob(), meuToken);
+  if(meuToken!==ttsToken)return;
+  toast('Testando a voz da MAX…');
+  await speak('Teste de som da MAX. Se você ouviu esta frase, minha voz está saindo nos autofalantes selecionados.',{ignorarToggle:true});
+}
+$('#testAudioBtn').addEventListener('click',()=>{testarSom()});
+
+$('#saveSettings').addEventListener('click',async ()=>{
+  prefs=lerPrefs();
+  localStorage.setItem('max_ui_prefs',JSON.stringify(prefs));
+  syncVisuals();aplicarTema(prefs.theme);
+  aplicarSaidaAudio();
+  if(ttsAudioEl)ttsAudioEl.volume=volumeAtual();
+  if(typeof Voice!=='undefined'){
+    if(Voice.wakeDesejado!==prefs.wake)Voice.setWake(prefs.wake);
+    else Voice.atualizarBotaoWake();
+  }
+  $('#settingsWindow').classList.remove('open');
+  toast('Preferências aplicadas');
+  if(token()){
+    try{
+      const b=new URLSearchParams();
+      b.set('voz_saida_ativo',String(prefs.voice));
+      b.set('microfone_ativo',String(prefs.mic));
+      b.set('wake_word_ativo',String(prefs.wake));
+      b.set('escuta_continua_ativo',String(prefs.continuous));
+      b.set('volume',(prefs.volume/100).toFixed(2));
+      b.set('voz_velocidade',String(prefs.speed||'1'));
+      b.set('voz_perfil',prefs.voicePerfil||'feminina');
+      b.set('voz_engine',prefs.ttsEngine==='browser'?'navegador':'piper');
+      const r=await fetch(API_BASE+'/preferencias',{method:'POST',headers:authHeaders(),body:b});
+      if(!r.ok)throw new Error('servidor '+r.status);
+      toast('Preferências aplicadas e salvas na sua conta');
+    }catch(e){
+      toast('Preferências aplicadas neste aparelho; não foi possível salvar no servidor.');
+    }
+  }
+});
+$('#locationCheck').addEventListener('change',async e=>{
+  if(!e.target.checked)return;
+  try{lastLocation=await obterLocalizacao();toast('Localização ativada para as próximas mensagens')}
+  catch(err){e.target.checked=false;toast('Não foi possível obter a localização: '+err.message)}
+});
+$('#locationBtn').addEventListener('click',async ()=>{
+  try{
+    lastLocation=await obterLocalizacao();
+    message.value='Minha localização atual: latitude '+lastLocation.lat+', longitude '+lastLocation.lon+'. ';
+    message.focus();
+    toast('Localização inserida na mensagem. Revise e envie.');
+  }catch(err){
+    addMessage('assistant','Não consegui obter sua localização: '+err.message);
+  }
+});
+/* ----- Menus, janelas e controles visuais ----- */
+$('#collapseBtn').addEventListener('click',()=>$('#sidebar').classList.toggle('collapsed'));
+function alternarConfig(){const w=$('#settingsWindow');const vaiAbrir=!w.classList.contains('open');w.classList.toggle('open');if(vaiAbrir)w.classList.remove('hidden-panel')}
+$('#settingsBtn').addEventListener('click',alternarConfig);
+$('#openSettings').addEventListener('click',alternarConfig);
+$('#openAccount').addEventListener('click',()=>$('#loginWindow').classList.add('open'));
+$('#toggleRobot').addEventListener('click',()=>{$('#robotCheck').checked=!$('#robotCheck').checked;syncVisuals()});
+$('#toggleGlobe').addEventListener('click',()=>{$('#globeCheck').checked=!$('#globeCheck').checked;syncVisuals()});
+['robotCheck','globeCheck','ringsCheck','motionCheck'].forEach(id=>$('#'+id).addEventListener('change',syncVisuals));
+document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{message.value=b.dataset.prompt;message.focus()}));
+document.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>{const w=b.closest('.float-window');if(w.id==='loginWindow'||w.id==='settingsWindow'||w.id==='pcWindow'){w.classList.remove('open');w.classList.add('hidden-panel')}else{w.classList.add('hidden-panel')}}));
+document.querySelectorAll('.minimize').forEach(b=>b.addEventListener('click',()=>{const w=b.closest('.float-window');const body=w.querySelector('.chat-body');if(body)body.style.display=body.style.display==='none'?'flex':'none'}));
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  const v=b.dataset.view;
+  if(v==='Configurações'){$('#settingsWindow').classList.add('open');$('#settingsWindow').classList.remove('hidden-panel')}
+  else if(v==='Conta'){$('#loginWindow').classList.add('open');$('#loginWindow').classList.remove('hidden-panel')}
+  else if(v==='Meu PC'){abrirJanelaPC()}
+  else if(b.dataset.prompt){message.value=b.dataset.prompt;message.focus()}
+  else if(v!=='Início'&&v!=='Chat'){message.value='Quero abrir a área de '+v+'.';message.focus()}
+}));
+// Drag floating windows by their title bars; CSS resize handle remains available.
+document.querySelectorAll('.float-window').forEach(win=>{
+  const head=win.querySelector('.window-head');if(!head)return;
+  let drag=null;
+  head.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;drag={x:e.clientX-win.offsetLeft,y:e.clientY-win.offsetTop};head.setPointerCapture(e.pointerId)});
+  head.addEventListener('pointermove',e=>{if(!drag)return;win.style.left=Math.max(0,e.clientX-drag.x)+'px';win.style.top=Math.max(0,e.clientY-drag.y)+'px';win.style.right='auto';win.style.bottom='auto'});
+  head.addEventListener('pointerup',()=>drag=null);
+  head.addEventListener('pointercancel',()=>drag=null);
+});
+/* ----- Inicialização ----- */
+function checarSaude(){
+  fetch(API_BASE+'/health')
+    .then(r=>{$('#connection').textContent=r.ok?'Online':'Offline'})
+    .catch(()=>{$('#connection').textContent='Offline'});
+}
+aplicarPrefs(prefs);
+syncVisuals();
+listarSaidasAudio().then(()=>aplicarSaidaAudio());
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',()=>listarSaidasAudio());
+}
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{desbloquearAudio()},{capture:true,passive:true}));
+if('speechSynthesis' in window){try{window.speechSynthesis.getVoices()}catch(e){}}
+if(typeof Voice!=='undefined')Voice.atualizarBotaoWake();
+atualizarInfoVoz();
+updateAccountUI();
+verificarSessao();
+sincronizarPreferencias();
+checarSaude();
+setInterval(checarSaude,30000);
+if(!token()){$('#loginWindow').classList.add('open')}
+if(prefs.location){obterLocalizacao().then(l=>{lastLocation=l}).catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+</script>
+</body></html>
