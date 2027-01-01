@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MAX - Assistente Pessoal Inteligente</title>
+<title>MAX - Assistente Pessoal</title>
 
 <style>
     * {
@@ -20,8 +20,9 @@
         --text: #e7f2ff;
         --warning: #ff6b6b;
         --success: #00e9a1;
-        --card: #0a1a2e;
-        --orb-color: #0088ff;
+        --orb-primary: #00aaff;
+        --orb-secondary: #785cff;
+        --orb-tertiary: #00ffc1;
     }
 
     body {
@@ -30,42 +31,194 @@
         overflow: hidden;
         background:
             radial-gradient(ellipse at 50% 35%, #063b78 0%, #020b20 42%),
-            radial-gradient(ellipse at 90% 90%, #052840 0%, transparent 35%),
-            var(--background);
+            radial-gradient(ellipse at 90% 90%, #052840 0%, transparent 35%);
         color: var(--text);
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        -webkit-font-smoothing: antialiased;
     }
 
     /* ==================== FUNDO ANIMADO ==================== */
-    .background {
+    .bg-layer {
         position: fixed;
         inset: 0;
         overflow: hidden;
         pointer-events: none;
     }
 
-    .background::before {
+    .bg-layer::before,
+    .bg-layer::after {
         content: '';
         position: fixed;
-        inset: 0;
-        background:
-            radial-gradient(circle at 30% 20%, rgba(0, 170, 255, 0.15), transparent 40%),
-            radial-gradient(circle at 90% 80%, rgba(120, 92, 255, 0.12), transparent 35%);
+        border-radius: 50%;
+    }
+
+    .bg-layer::before {
+        width: 600px;
+        height: 600px;
+        top: -100px;
+        left: -100px;
+        background: radial-gradient(circle, var(--orb-primary) 0%, transparent 40%);
+        animation: orb1-move 20s ease-in-out infinite;
+    }
+
+    .bg-layer::after {
+        width: 400px;
+        height: 400px;
+        bottom: -50px;
+        right: -50px;
+        background: radial-gradient(circle, var(--orb-secondary) 0%, transparent 40%);
+        animation: orb2-move 25s ease-in-out infinite;
+        animation-direction: reverse;
+    }
+
+    @keyframes orb1-move {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        33% { transform: translate(30px, -30px) scale(1.1); }
+        66% { transform: translate(-20px, 20px) scale(0.9); }
+    }
+
+    @keyframes orb2-move {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        33% { transform: translate(-20px, 20px) scale(1.15); }
+        66% { transform: translate(30px, -30px) scale(0.85); }
+    }
+
+    /* ==================== ESFERA CENTRAL ==================== */
+    .orb-area {
+        position: fixed;
+        width: 300px;
+        height: 300px;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 10;
+    }
+
+    .orb-base {
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 30% 30%, #0a1a2e 0%, #020b20 50%, #01060d 100%);
+        border-radius: 50%;
+        position: relative;
+        padding: 20px;
+        box-shadow:
+            0 0 0 1px rgba(0, 170, 255, 0.1),
+            0 0 30px rgba(0, 170, 255, 0.2),
+            inset 0 0 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .orb-core {
+        width: 180px;
+        height: 180px;
+        background: radial-gradient(circle at center, #0d1b2a 0%, #0a1420 50%, #050a15 100%);
+        border-radius: 50%;
+        margin: auto;
+        position: relative;
+        box-shadow:
+            0 0 30px rgba(0, 170, 255, 0.3),
+            inset 0 0 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .orb-core::before {
+        content: '';
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        background: radial-gradient(circle at 30% 30%, var(--orb-primary) 0%, transparent 50%);
+        top: -20px;
+        left: -20px;
+        border-radius: 50%;
+    }
+
+    .orb-core::after {
+        content: '';
+        position: absolute;
+        width: 80px;
+        height: 80px;
+        background: radial-gradient(circle at 70% 70%, var(--orb-secondary) 0%, transparent 50%);
+        bottom: -15px;
+        right: -15px;
+        border-radius: 50%;
+    }
+
+    /* ==================== ANÉIS REATIVOS ==================== */
+    .orb-ring {
+        position: absolute;
+        border: 2px solid;
+        border-radius: 50%;
+        opacity: 0.4;
+        animation: ring-spin infinite;
         pointer-events: none;
     }
 
-    .background::after {
-        content: '';
+    .ring-1 {
+        width: 220px;
+        height: 220px;
+        border-color: rgba(0, 170, 255, 0.4);
+        animation-duration: 15s;
+    }
+
+    .ring-2 {
+        width: 160px;
+        height: 160px;
+        border-color: rgba(120, 92, 255, 0.4);
+        animation-duration: 18s;
+        animation-direction: reverse;
+    }
+
+    .ring-3 {
+        width: 100px;
+        height: 100px;
+        border-color: rgba(0, 255, 193, 0.3);
+        animation-duration: 20s;
+    }
+
+    @keyframes ring-spin {
+        0% { transform: rotate(0deg) translate(100px) rotate(0deg); }
+        100% { transform: rotate(360deg) translate(100px) rotate(-360deg); }
+    }
+
+    /* ==================== INDICADOR DE VOZ ==================== */
+    .voice-indicator {
         position: fixed;
-        bottom: 0;
-        right: 0;
-        width: 500px;
-        height: 500px;
-        background: radial-gradient(circle, var(--orb-color) 0%, transparent 70%);
-        pointer-events: none;
-        opacity: 0.4;
-        transform: translate(30px, -30px);
+        width: 80px;
+        height: 80px;
+        top: 30%;
+        left: 20px;
+        transform: translateY(-50%);
+        z-index: 50;
+    }
+
+    .voice-indicator .orb-voice {
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle at 30% 30%, var(--orb-primary) 0%, transparent 50%);
+        border-radius: 50%;
+        position: relative;
+        box-shadow: 0 0 20px var(--orb-primary);
+        animation: voice-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes voice-pulse {
+        0%, 100% { box-shadow: 0 0 10px var(--orb-primary); }
+        50% { box-shadow: 0 0 30px #00ccff, 0 0 60px #0088ff; }
+    }
+
+    .voice-indicator .ring-voice {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border: 2px solid var(--orb-primary);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        animation: voice-ring 0.5s ease-in-out infinite;
+    }
+
+    @keyframes voice-ring {
+        0%, 100% { opacity: 0.3; transform: translate(-50%, -50%) scale(1); }
+        50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
     }
 
     /* ==================== BARRA DE CHAT ==================== */
@@ -73,220 +226,124 @@
         position: fixed;
         bottom: 20px;
         right: 20px;
-        width: calc(100vw - 40px);
-        max-width: 400px;
-        height: calc(100vh - 40px);
-        max-height: 700px;
-        background: var(--card);
+        width: 350px;
+        height: 500px;
+        background: #0a1a2e;
         border: 1px solid var(--blue);
         border-radius: 16px;
-        z-index: 1000;
-        display: flex;
-        flex-direction: column;
+        z-index: 100;
         overflow: hidden;
         box-shadow: 
             0 0 30px rgba(0, 170, 255, 0.2),
-            0 0 60px rgba(0, 170, 255, 0.1),
-            inset 0 1px 0 rgba(255, 255, 255, 0.05);
-        backdrop-filter: blur(10px);
-    }
-
-    #chatBox.collapsed {
-        width: 60px;
-        border-radius: 12px 12px 4px 4px;
-    }
-
-    #chatBox.collapsed .chat-header {
-        display: none;
-    }
-
-    #chatBox.collapsed .chat-messages {
-        flex: 1;
-    }
-
-    #chatBox.collapsed .input-area {
-        display: none;
-    }
-
-    /* ==================== CABEÇALHO DO CHAT ==================== */
-    .chat-header {
+            0 0 60px rgba(0, 170, 255, 0.1);
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 15px 20px;
-        background: linear-gradient(135deg, rgba(0, 170, 255, 0.2), rgba(0, 100, 200, 0.3));
-        border-bottom: 1px solid var(--blue);
+        flex-direction: column;
     }
 
-    .chat-header h2 {
-        font-size: 16px;
+    #chatBox .header {
+        padding: 15px 20px;
+        background: linear-gradient(135deg, rgba(0, 170, 255, 0.15), rgba(0, 100, 200, 0.2));
+        border-bottom: 1px solid var(--blue);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #chatBox .header h3 {
+        font-size: 14px;
         font-weight: 600;
         display: flex;
-        align-items: center;
+        align-items;
         gap: 8px;
     }
 
-    .chat-header h2 .orb-small {
-        width: 12px;
-        height: 12px;
+    #chatBox .header h3 .orb-small {
+        width: 10px;
+        height: 10px;
+        background: var(--orb-primary);
         border-radius: 50%;
-        background: var(--orb-color);
-        animation: pulse-orb 2s infinite;
+        animation: pulse-orb-small 2s infinite;
     }
 
-    @keyframes pulse-orb {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.5; transform: scale(0.8); }
+    @keyframes pulse-orb-small {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
     }
 
-    .chat-header .btn-minimize {
-        width: 30px;
-        height: 30px;
-        background: transparent;
-        border: none;
-        color: var(--text);
-        font-size: 18px;
-        cursor: pointer;
-        border-radius: 50%;
-        transition: background 0.2s;
-    }
-
-    .chat-header .btn-minimize:hover {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .chat-header .btn-close {
-        width: 30px;
-        height: 30px;
-        background: transparent;
-        border: none;
-        color: var(--warning);
-        font-size: 18px;
-        cursor: pointer;
-        border-radius: 50%;
-        transition: background 0.2s;
-    }
-
-    .chat-header .btn-close:hover {
-        background: rgba(255, 107, 107, 0.1);
-    }
-
-    /* ==================== MENSAGENS ==================== */
-    .chat-messages {
-        flex: 1;
+    #chatBox .messages {
         padding: 20px;
+        flex: 1;
         overflow-y: auto;
         scroll-behavior: smooth;
     }
 
-    .chat-messages::-webkit-scrollbar {
-        width: 6px;
+    #chatBox .messages::-webkit-scrollbar {
+        width: 4px;
     }
 
-    .chat-messages::-webkit-scrollbar-track {
-        background: transparent;
-    }
-
-    .chat-messages::-webkit-scrollbar-thumb {
-        background: var(--orb-color);
-        border-radius: 3px;
-    }
-
-    .message {
-        margin-bottom: 15px;
+    #chatBox .message {
+        margin: 10px 0;
         padding: 12px 16px;
         border-radius: 12px;
-        max-width: 85%;
-        font-size: 14px;
+        max-width: 80%;
+        font-size: 13px;
         line-height: 1.4;
-        position: relative;
     }
 
-    .message.user {
+    #chatBox .message.user {
         margin-left: auto;
-        background: linear-gradient(135deg, rgba(0, 170, 255, 0.25), rgba(0, 100, 200, 0.2));
+        background: rgba(0, 170, 255, 0.2);
         border: 1px solid rgba(0, 170, 255, 0.3);
     }
 
-    .message.ia {
+    #chatBox .message.ia {
         margin-right: auto;
-        background: var(--card);
+        background: #1a2a3e;
         border: 1px solid rgba(120, 92, 255, 0.3);
         color: var(--text);
     }
 
-    .message.system {
-        text-align: center;
-        color: var(--warning);
-        font-style: italic;
-        margin: 20px auto;
-        max-width: 90%;
-    }
-
-    .message .avatar {
-        width: 20px;
-        height: 20px;
+    #chatBox .message .avatar {
+        width: 18px;
+        height: 18px;
         border-radius: 50%;
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 12px;
+        font-size: 10px;
         font-weight: bold;
+        margin-right: 8px;
     }
 
-    .message.user .avatar {
+    #chatBox .message.user .avatar {
         background: var(--blue);
         color: white;
     }
 
-    .message.ia .avatar {
+    #chatBox .message.ia .avatar {
         background: var(--purple);
         color: white;
     }
 
-    .message .content {
-        flex: 1;
-    }
-
-    .message .name {
-        font-size: 10px;
-        text-transform: uppercase;
-        opacity: 0.7;
-        margin-bottom: 4px;
-    }
-
-    .message.user .name {
-        color: var(--blue);
-    }
-
-    .message.ia .name {
-        color: var(--purple);
-    }
-
-    .message .text {
+    #chatBox .message .text {
         white-space: pre-wrap;
     }
 
     /* ==================== ÁREA DE INPUT ==================== */
-    .input-area {
+    #chatBox .input-area {
         padding: 15px 20px;
         border-top: 1px solid var(--blue);
-        background: rgba(0, 10, 32, 0.8);
+        background: #081020;
         display: flex;
         gap: 10px;
         align-items: center;
     }
 
-    .input-area .file-btn {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .input-area input {
+    #chatBox .input-area input {
         flex: 1;
         padding: 10px 15px;
-        background: var(--background);
+        background: #0a1228;
         border: 1px solid var(--blue);
         border-radius: 20px;
         color: var(--text);
@@ -295,176 +352,60 @@
         transition: border-color 0.2s;
     }
 
-    .input-area input:focus {
+    #chatBox .input-area input:focus {
         border-color: var(--purple);
     }
 
-    .input-area input::placeholder {
-        color: rgba(255, 255, 255, 0.4);
-    }
-
-    .input-area .mic-btn {
-        background: var(--orb-color);
-        color: var(--background);
+    #chatBox .input-area .mic-btn {
+        background: var(--orb-primary);
+        color: #0a0a15;
         border: none;
-        padding: 0 20px;
-        border-radius: 50%;
-        font-size: 16px;
-        cursor: pointer;
-        height: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: transform 0.2s, background 0.2s;
-    }
-
-    .input-area .mic-btn:hover {
-        background: #0099ee;
-        transform: scale(1.05);
-    }
-
-    .input-area .mic-btn.mic-active {
-        background: var(--warning);
-        animation: pulse 1s infinite;
-    }
-
-    @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.7; }
-    }
-
-    .input-area .send-btn {
-        background: var(--orb-color);
-        color: var(--background);
-        border: none;
-        padding: 0 20px;
+        padding: 0 15px;
         border-radius: 50%;
         font-size: 14px;
         cursor: pointer;
-        height: 40px;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.2s, transform 0.2s;
+        transition: background 0.2s;
     }
 
-    .input-area .send-btn:hover {
-        background: #0099ee;
-        transform: scale(1.05);
+    #chatBox .input-area .mic-btn:hover {
+        background: #00c0ff;
     }
 
-    /* ==================== BOTÕES DE CONTROLE ==================== */
-    .chat-header .controls {
-        display: flex;
-        gap: 5px;
-    }
-
-    .control-btn {
-        width: 30px;
-        height: 30px;
-        background: transparent;
-        border: 1px solid var(--blue);
-        color: var(--text);
+    #chatBox .input-area .send-btn {
+        background: var(--orb-primary);
+        color: #0a0a15;
+        border: none;
+        padding: 0 15px;
         border-radius: 50%;
-        font-size: 12px;
+        font-size: 13px;
         cursor: pointer;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s;
+        transition: background 0.2s;
     }
 
-    .control-btn:hover {
-        background: var(--blue);
-        color: var(--background);
-    }
-
-    .control-btn.active {
-        background: var(--success);
-        border-color: var(--success);
-        color: var(--background);
-    }
-
-    /* ==================== INDICADOR DE VOZ ==================== */
-    .voice-indicator {
-        position: fixed;
-        top: 100px;
-        right: 20px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        z-index: 900;
-    }
-
-    .voice-indicator .orb-area {
-        width: 40px;
-        height: 40px;
-        background: radial-gradient(circle at 30% 30%, var(--orb-color) 0%, transparent 50%);
-        border-radius: 50%;
-        position: relative;
-        box-shadow: 
-            0 0 10px var(--orb-color),
-            0 0 20px var(--orb-color),
-            inset 0 0 10px rgba(0, 170, 255, 0.3);
-        animation: orbit-init 1s ease-out;
-    }
-
-    @keyframes orbit-init {
-        from { transform: scale(0) opacity(0); }
-        to { transform: scale(1) opacity(1); }
-    }
-
-    .voice-indicator .orb-area.voice-active {
-        animation: voice-pulse 0.3s ease-in-out;
-    }
-
-    @keyframes voice-pulse {
-        0%, 100% { box-shadow: 0 0 10px var(--orb-color), 0 0 20px var(--orb-color); }
-        50% { box-shadow: 0 0 15px #00ccff, 0 0 40px #0088ff; }
-    }
-
-    .voice-indicator .label {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        color: var(--text);
-        opacity: 0.6;
-    }
-
-    .voice-indicator .status {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--success);
-        animation: status-pulse 1s infinite;
-    }
-
-    @keyframes status-pulse {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.5; transform: scale(0.5); }
+    #chatBox .input-area .send-btn:hover {
+        background: #00c0ff;
     }
 
     /* ==================== MENU DE PERFIL ==================== */
     .user-menu {
         position: fixed;
-        top: 100px;
+        top: 20px;
         left: 20px;
-        background: var(--card);
+        background: #0a1a2e;
         border: 1px solid var(--blue);
         border-radius: 12px;
-        padding: 15px;
-        width: 200px;
-        z-index: 800;
+        padding: 20px;
+        z-index: 200;
+        min-width: 220px;
         display: none;
-        flex-direction: column;
-        gap: 10px;
-        box-shadow: 0 0 20px rgba(0, 170, 255, 0.2);
-    }
-
-    .user-menu.visible {
-        display: flex;
-        flex-direction: column;
         animation: menu-in 0.3s ease-out;
     }
 
@@ -474,51 +415,54 @@
     }
 
     .user-menu h3 {
-        font-size: 12px;
+        font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: 2px;
         color: var(--text);
         opacity: 0.5;
-        margin-bottom: 10px;
-        padding-bottom: 5px;
+        margin-bottom: 15px;
+        padding-bottom: 8px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .user-menu .access-level {
+    .access-level {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 5px 0;
+        padding: 8px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         font-size: 11px;
+        cursor: default;
     }
 
-    .user-menu .access-level .dot {
+    .access-level .dot {
         width: 8px;
         height: 8px;
         border-radius: 50%;
         flex-shrink: 0;
     }
 
-    .user-menu .access-level.master .dot { background: #00ff00; }
-    .user-menu .access-level.admin .dot { background: #ffd700; }
-    .user-menu .access-level.guest .dot { background: #ff6b6b; }
+    .access-level.master .dot { background: #00ff00; box-shadow: 0 0 5px #00ff00; }
+    .access-level.admin .dot { background: #ffd700; box-shadow: 0 0 5px #ffd700; }
+    .access-level.guest .dot { background: #ff6b6b; box-shadow: 0 0 5px #ff6b6b; }
 
-    .user-menu .user-name {
-        font-size: 12px;
-        color: var(--text);
+    .access-level .label {
+        font-size: 10px;
+        text-transform: uppercase;
+        opacity: 0.7;
     }
 
     .user-menu .btn-logout {
         width: 100%;
+        margin-top: 15px;
         padding: 8px;
         background: transparent;
         border: 1px solid var(--warning);
         color: var(--warning);
         border-radius: 6px;
         font-size: 11px;
-        cursor: pointer;
         text-align: center;
+        margin-top: 10px;
     }
 
     /* ==================== RESPONSIVIDADE ==================== */
@@ -527,75 +471,71 @@
             bottom: 10px;
             right: 10px;
             width: calc(100vw - 20px);
-            max-width: none;
             height: calc(100vh - 20px);
             border-radius: 12px;
         }
 
-        #chatBox.collapsed {
-            width: 44px;
-            border-radius: 10px 10px 4px 4px;
-        }
-
-        .chat-header h2 {
-            font-size: 14px;
-        }
-
-        .input-area {
-            padding: 10px;
-        }
-
-        .input-area input {
-            border-radius: 15px;
+        .orb-area {
+            width: 200px;
+            height: 200px;
         }
 
         .voice-indicator {
-            top: 80px;
+            display: none;
         }
 
         .user-menu {
-            width: 160px;
-            padding: 10px;
+            width: 180px;
+            padding: 15px;
             font-size: 10px;
         }
     }
 
     @media (max-width: 360px) {
-        .input-area .mic-btn {
-            padding: 0 10px;
-        }
-
-        .input-area .send-btn {
-            padding: 0 10px;
+        #chatBox {
+            width: calc(100vw - 10px);
+            right: 5px;
         }
     }
 </style>
 </head>
 <body>
 
-    <!-- ==================== ÁREA DE VOZ ==================== -->
-    <div class="voice-indicator" id="voiceIndicator">
-        <div class="orb-area" id="orbArea">
-            <div class="orb" id="orb"></div>
+    <!-- ==================== ESFERA CENTRAL COM ANÉIS ==================== -->
+    <div class="bg-layer">
+        <div class="orb-area">
+            <div class="orb-base">
+                <div class="orb-core">
+                    <div class="ring-1"></div>
+                    <div class="ring-2"></div>
+                    <div class="ring-3"></div>
+                    <div style="position: absolute; width: 60px; height: 60px; background: radial-gradient(circle at 30% 30%, var(--orb-primary) 0%, transparent 50%); top: 50%; left: 50%; transform: translate(-50%, -50%);"></div>
+                </div>
+            </div>
         </div>
-        <span class="label">Voz</span>
-        <span class="status" id="statusDot"></span>
+    </div>
+
+    <!-- ==================== INDICADOR DE VOZ ==================== -->
+    <div class="voice-indicator" id="voiceIndicator">
+        <div class="orb-voice">
+            <div class="ring-voice"></div>
+        </div>
     </div>
 
     <!-- ==================== MENU DE PERFIL ==================== -->
     <div class="user-menu" id="userMenu">
-        <h3>Perfil de Acesso</h3>
+        <h3>Acesso</h3>
         <div class="access-level master" id="accessMaster">
             <div class="dot"></div>
-            Master
+            <span class="label">Master</span>
         </div>
         <div class="access-level admin" id="accessAdmin" style="display:none;">
             <div class="dot"></div>
-            Admin
+            <span class="label">Admin</span>
         </div>
         <div class="access-level guest" id="accessGuest" style="display:none;">
             <div class="dot"></div>
-            Convidado
+            <span class="label">Convidado</span>
         </div>
         <div class="user-name" id="userInfo">Convidado</div>
         <button class="btn-logout" onclick="logout()">Sair</button>
@@ -603,59 +543,45 @@
 
     <!-- ==================== BARRA DE CHAT ==================== -->
     <div id="chatBox">
-        <div class="chat-header" id="chatHeader">
-            <h2>MAX <span class="orb-small"></span></h2>
-            <div class="controls">
-                <button class="control-btn" onclick="toggleChat()" title="Minimizar">
-                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 3h18v3L3 21V3z"/></svg>
+        <div class="header">
+            <h3>MAX <span class="orb-small"></span></h3>
+            <button onclick="toggleMenu()" style="width: 30px; height: 30px; background: transparent; border: 1px solid var(--blue); color: var(--text); border-radius: 50%; font-size: 12px; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 3h18v3L3 21V3z"/></svg>
+            </button>
+        </div>
+        <div class="messages" id="chatMessages"></div>
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="Digite sua mensagem..." autocomplete="off">
+            <div style="display: flex; gap: 8px;">
+                <button type="button" class="mic-btn" onclick="toggleVoice()" title="Microfone">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="none" stroke="currentColor" stroke-width="3" d="M8 12l4-4 4,4"/></svg>
                 </button>
-                <button class="control-btn" onclick="maximizar()" title="Maximizar">
-                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M3 3h18v3L3 21V3z"/><path d="M7 7h10v10L7 23V7z"/></svg>
-                </button>
-                <button class="control-btn" onclick="fecharChat()" title="Fechar">
-                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                <button type="button" class="send-btn" onclick="enviarMensagem()" title="Enviar">
+                    <svg width="16" height="16" viewBox="0 0 24 24"><path d="M2 12h4M2 16h4M2 20h4"/></svg>
                 </button>
             </div>
         </div>
-        <div class="chat-messages" id="chatMessages">
-            <!-- Mensagens serão inseridas via JavaScript -->
-        </div>
     </div>
-
-    <!-- ==================== CAMPO DE CHAT ==================== -->
-    <div class="input-area" id="inputArea">
-        <button type="button" class="file-btn" onclick="document.getElementById('fileInput').click()" title="Anexar arquivo">
-            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-8h6V9h2v6h6v4z"/></svg>
-        </button>
-        <input type="text" id="messageInput" placeholder="Digite sua mensagem... ou diga 'Ei MAX'" autocomplete="off">
-        <div class="controls">
-            <button type="button" class="mic-btn mic-active" id="micBtn" title="Parar ouvir" onclick="toggleVoice()">
-                <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="none" stroke="var(--background)" stroke-width="3" d="M8 12l4-4 4,4"/></svg>
-            </button>
-            <button type="button" class="send-btn" onclick="enviarMensagem()" title="Enviar mensagem">
-                <svg width="18" height="18" viewBox="0 0 24 24"><path d="M2 12h4M2 16h4M2 20h4"/></svg>
-            </button>
-        </div>
-    </div>
-
-    <!-- ==================== INPUT DE ARQUIVO ==================== -->
-    <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json,.doc,.docx,.zip" style="display:none">
 
     <script>
-        // ==================== DADOS DO USUÁRIO ====================
+        // ==================== ESTADO DO SISTEMA ====================
         let isMaster = false;
         let userName = 'Convidado';
         let userLevel = 'guest';
+        let recognition = null;
+        let voiceInitialized = false;
+        let voiceListening = false;
+        let speakingMode = null;
 
-        // Verificar login ao carregar
+        // ==================== INICIALIZAÇÃO ====================
         document.addEventListener('DOMContentLoaded', () => {
             verificarLogin();
-            verificarVoz();
-            setupSpeechRecognition();
+            inicializarVoz();
+            configurarAnelVoz();
         });
 
+        // ==================== LOGIN / PERFIL ====================
         function verificarLogin() {
-            // Verificar no localStorage
             const masterToken = localStorage.getItem('max_master_token');
             const userToken = localStorage.getItem('max_token');
             const userType = localStorage.getItem('max_user_type');
@@ -664,37 +590,35 @@
             if (masterToken) {
                 isMaster = true;
                 userLevel = 'master';
-                showMenu(true);
+                mostrarMenu(true);
             } else if (userToken && userType) {
                 userLevel = userType;
                 isMaster = (userType === 'master');
-                showMenu(true);
+                mostrarMenu(true);
             } else {
-                showMenu(false);
-                // Mostrar tela de login simulada
-                addSystemMessage('🔐 Faça login para acessar todas as funções');
+                mostrarMenu(false);
             }
 
             if (userNameStored) {
                 userName = userNameStored;
             }
-            updateUserDisplay();
+            atualizarExibicao();
         }
 
-        function showMenu(visible) {
+        function mostrarMenu(visible) {
             const menu = document.getElementById('userMenu');
             if (visible) {
-                menu.classList.add('visible');
+                menu.style.display = 'block';
                 document.getElementById('accessMaster').style.display = isMaster ? 'block' : 'none';
                 document.getElementById('accessAdmin').style.display = (!isMaster && userLevel === 'admin') ? 'block' : 'none';
                 document.getElementById('accessGuest').style.display = (userLevel === 'guest') ? 'block' : 'none';
                 document.getElementById('userInfo').textContent = `${userLevel}: ${userName}`;
             } else {
-                menu.classList.remove('visible');
+                menu.style.display = 'none';
             }
         }
 
-        function updateUserDisplay() {
+        function atualizarExibicao() {
             document.getElementById('userInfo').textContent = `${userLevel}: ${userName}`;
         }
 
@@ -703,26 +627,28 @@
             location.reload();
         }
 
-        /* ==================== SISTEMA DE MENSAGENS ==================== */
+        // ==================== SISTEMA DE MENSAGENS ====================
         const chatMessages = document.getElementById('chatMessages');
         const messageInput = document.getElementById('messageInput');
-        const micBtn = document.getElementById('micBtn');
 
-        function addMessage(role, text, isMaxSpeaking = false) {
+        function addMessage(role, text) {
             const div = document.createElement('div');
             div.className = `message ${role}`;
 
-            const avatarClass = role === 'user' ? 'user' : (role === 'ia' ? 'ia' : 'system');
-            const avatarColor = role === 'user' ? 'var(--blue)' : (role === 'ia' ? 'var(--purple)' : 'var(--warning)');
+            const avatarMap = {
+                user: { cls: 'user', color: 'var(--blue)' },
+                ia: { cls: 'ia', color: 'var(--purple)' },
+                system: { cls: 'system', color: 'var(--warning)' }
+            };
+
+            const avatarInfo = avatarMap[role] || avatarMap.ia;
+            const avatarColor = avatarInfo.color;
 
             div.innerHTML = `
-                <span class="avatar ${avatarClass}" style="color: ${avatarColor}">
+                <span class="avatar ${avatarInfo.cls}" style="color: ${avatarColor}">
                     ${role === 'user' ? 'V' : role === 'ia' ? 'M' : 'S'}
                 </span>
-                <div class="content">
-                    <div class="name">${role === 'user' ? 'Você' : role === 'ia' ? 'MAX' : 'Sistema'}</div>
-                    <div class="text" style="color: var(--text)">${nl2br(text)}</div>
-                </div>
+                <div class="text" style="color: var(--text)">${text}</div>
             `;
 
             chatMessages.appendChild(div);
@@ -733,37 +659,27 @@
             addMessage('system', text);
         }
 
-        function nl2br(text) {
-            return text.replace(/\n/g, '<br>');
-        }
-
-        /* ==================== ENVIO DE MENSAGEM ==================== */
+        // ==================== ENVIO DE MENSAGEM ====================
         function enviarMensagem() {
             const text = messageInput.value.trim();
             if (!text) return;
 
-            // Adicionar mensagem do usuário
             addMessage('user', text);
             messageInput.value = '';
 
-            // Verificar nível de acesso
             if (userLevel === 'guest' && !isMaster) {
-                const limitedResponses = [
+                const responses = [
                     'Olá! Como posso ajudar?',
                     'Posso responder perguntas gerais.',
-                    'Para acessar todas as funções, faça login como master.',
-                    'Não tenho permissão para alterar configurações.'
+                    'Faça login como master para mais funções.'
                 ];
-                const response = limitedResponses[Math.floor(Math.random() * limitedResponses.length)];
+                const response = responses[Math.floor(Math.random() * responses.length)];
                 addMessage('ia', response);
-                addSystemMessage('⚠️ Convidado: funções limitadas');
                 return;
             }
 
-            // Mostrar "digitando..."
             addMessage('ia', 'Digitando...');
 
-            // Enviar para backend
             const token = localStorage.getItem('max_token') || localStorage.getItem('max_master_token');
             const headers = {};
             if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -773,53 +689,30 @@
                 headers: headers,
                 body: new URLSearchParams({ mensagem: text })
             })
-            .then(resp => {
-                if (!resp.ok) {
-                    throw new Error('Erro ' + resp.status);
-                }
-                return resp.json();
-            })
+            .then(resp => resp.json())
             .then(data => {
-                // Remover mensagem "digitando..."
-                removeTypingMessage();
-
                 if (data.resposta) {
-                    // Falar a resposta (TTS)
+                    // Falar a resposta
                     try {
                         speak(data.resposta.replace(/https?:\/\/\S+/g, '').slice(0, 600));
-                    } catch (e) {
-                        console.warn('TFS indisponível');
-                    }
+                    } catch (e) {}
                     addMessage('ia', data.resposta);
                     registrarInteracao('resposta', data.resposta.substring(0, 100));
                 } else {
-                    addMessage('ia', 'Não obtive resposta. Tente novamente.');
+                    addMessage('ia', 'Não obtive resposta.');
                 }
             })
             .catch(err => {
-                removeTypingMessage();
-                addMessage('system', '❌ Erro de conexão. Verifique se o backend está rodando.');
-                console.error('Erro no chat:', err);
+                addMessage('system', 'Erro de conexão.');
+                console.error(err);
             });
         }
 
-        function removeTypingMessage() {
-            const typing = document.querySelector('.message.ia.digitando');
-            if (typing) typing.remove();
-        }
-
-        /* ==================== SISTEMA DE VOZ ==================== */
-        let recognition = null;
-        let voiceInitialized = false;
-        let voiceListening = false;
-        let orbArea = document.getElementById('orbArea');
-        let orb = document.getElementById('orb');
-        let statusDot = document.getElementById('statusDot');
-
-        function setupSpeechRecognition() {
+        // ==================== SISTEMA DE VOZ ====================
+        function inicializarVoz() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
-                addSystemMessage('⚠️ Seu navegador não suporta reconhecimento de voz.');
+                addSystemMessage('Seu navegador não suporta reconhecimento de voz.');
                 return;
             }
 
@@ -828,220 +721,144 @@
             recognition.continuous = false;
             recognition.interimResults = false;
 
-            // Quando reconhecer voz
             recognition.onresult = (event) => {
                 const speech = event.results[0][0].transcript.toLowerCase().trim();
                 console.log('Voz detectada:', speech);
 
-                // Comandos de voz
                 if (speech.includes('abrir menu') || speech.includes('ei MAX') || speech.includes('ola MAX')) {
-                    const sidebar = document.querySelector('.user-menu');
-                    if (sidebar) sidebar.classList.add('visible');
-                    addSystemMessage('✅ Menu aberto via voz');
+                    const menu = document.getElementById('userMenu');
+                    if (menu) menu.style.display = 'block';
+                    addSystemMessage('Menu aberto via voz');
                     speak('Menu aberto, master.');
                 }
                 else if (speech.includes('fechar menu')) {
-                    const sidebar = document.querySelector('.user-menu');
-                    if (sidebar) sidebar.classList.remove('visible');
-                    addSystemMessage('✅ Menu fechado via voz');
-                }
-                else if (speech.includes('maximizar') || speech.includes('tela cheia')) {
-                    toggleChatFull();
+                    const menu = document.getElementById('userMenu');
+                    if (menu) menu.style.display = 'none';
+                    addSystemMessage('Menu fechado via voz');
                 }
                 else if (speech.length > 2) {
-                    // Colocar texto no input
                     messageInput.value = speech;
-                    addSystemMessage('📝 Voz detectada: ' + speech);
+                    addSystemMessage('Comando de voz: ' + speech);
                 }
             };
 
             recognition.onerror = (event) => {
-                console.log('Erro no reconhecimento:', event.error);
+                console.log('Erro:', event.error);
                 if (event.error === 'not-allowed') {
-                    addSystemMessage('⚠️ Microfone negado. Autorize nas configurações do navegador.');
-                }
-            };
-
-            recognition.onend = () => {
-                if (voiceListening) {
-                    recognition.start();
+                    addSystemMessage('Microfone negado. Autorize nas configurações.');
                 }
             };
         }
 
         function toggleVoice() {
-            if (!recognition) {
-                setupSpeechRecognition();
-                if (!recognition) return;
-            }
+            if (!recognition) return;
 
             if (!voiceInitialized) {
-                initVoiceVisualizer();
+                configurarVisualizadorVoz();
                 voiceInitialized = true;
             }
 
             if (!voiceListening) {
-                // Iniciar escuta
                 try {
                     recognition.start();
                     voiceListening = true;
-                    micBtn.classList.add('mic-active');
-                    addSystemMessage('🎤 Estou ouvindo... Diga "Ei MAX" ou seu comando.');
-                    startMicVisualizer();
+                    document.getElementById('micBtn').classList.add('active');
+                    addSystemMessage('Ouvindo... Diga "Ei MAX" ou seu comando.');
                 } catch (e) {
-                    console.error('Erro ao iniciar voz:', e);
+                    console.error(e);
                 }
             } else {
-                // Parar escuta
                 try {
                     recognition.stop();
                     voiceListening = false;
-                    micBtn.classList.remove('mic-active');
-                    stopMicVisualizer();
-                    addSystemMessage('🔇 Gravador desligado.');
+                    document.getElementById('micBtn').classList.remove('active');
+                    addSystemMessage('Gravador desligado.');
                 } catch (e) {
-                    console.error('Erro ao parar voz:', e);
+                    console.error(e);
                 }
             }
         }
 
-        function initVoiceVisualizer() {
-            // Inicializar contexto de áudio
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (AudioContext) {
-                window.audioContext = new AudioContext();
+        function configurarVisualizadorVoz() {
+            // Configura contexto de áudio para animação
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (recognition && recognition.onstart) {
+                recognition.onstart = () => {
+                    speakingMode = 'user';
+                    document.querySelector('.voice-indicator').style.display = 'block';
+                };
             }
         }
 
-        function startMicVisualizer() {
-            if (!window.audioContext) return;
-
-            try {
-                navigator.mediaDevices.getUserMedia({ audio: true })
-                    .then(stream => {
-                        const analyser = window.audioContext.createAnalyser();
-                        analyser.fftSize = 256;
-                        analyser.smoothingTimeConstant = 0.6;
-
-                        const source = window.audioContext.createMediaStreamSource(stream);
-                        source.connect(analyser);
-
-                        // Animar orb
-                        orbArea.classList.add('voice-active');
-
-                        // Loop de animação
-                        let animating = true;
-                        const frames = new Uint8Array(128);
-
-                        function animate() {
-                            if (!animating) return;
-                            analyser.getByteFrequencyData(frames);
-                            let sum = 0;
-                            for (let i = 0; i < frames.length; i++) {
-                                sum += frames[i];
-                            }
-                            const level = Math.min(1, (sum / frames.length) / 90);
-
-                            // Atualizar orb
-                            orb.style.height = `${20 + level * 80}px`;
-                            orb.style.width = `${20 + level * 80}px`;
-                            orb.style.boxShadow = `0 0 10px var(--orb-color), 0 0 30px var(--orb-color), inset 0 0 ${10 + level * 30}px rgba(0, 170, 255, 0.3)`;
-
-                            requestAnimationFrame(animate);
-                        }
-
-                        animate();
-
-                        // Parar quando o usuário parar de falar
-                        recogniton.onstop = () => {
-                            animating = false;
-                            orbArea.classList.remove('voice-active');
-                            stream.getAudioTracks()[0].stop();
-                        };
-                    })
-                    .catch(err => {
-                        console.warn('Mic visualizer indisponível:', err);
-                        // Fallback: apenas pulsar enquanto ouve
-                        orbArea.classList.add('voice-active');
-                        setTimeout(() => orbArea.classList.remove('voice-active'), 3000);
-                    });
-            }) .catch(err => {
-                console.warn('Não foi possível acessar o microfone:', err);
-                orbArea.classList.add('voice-active');
-                setTimeout(() => orbArea.classList.remove('voice-active'), 3000);
-            });
-        }
-
-        function stopMicVisualizer() {
-            orbArea.classList.remove('voice-active');
-            micBtn.classList.remove('mic-active');
-            voiceListening = false;
-        }
-
-        /* ==================== FALAR (TTS) ==================== */
         function speak(text) {
             if (!text) return;
-
-            // Impedir múltiplas falas simultâneas
             window.speechSynthesis.cancel();
-
             try {
                 const u = new SpeechSynthesisUtterance(text);
                 u.lang = 'pt-BR';
                 u.rate = 1;
                 u.pitch = 1;
                 u.volume = 1;
-
-                // Eventos para controlar visual
                 u.onstart = () => {
-                    orbArea.classList.add('voice-active');
-                    voiceListening = 'max';
+                    document.querySelector('.voice-indicator').style.opacity = '1';
                 };
-
                 u.onend = () => {
                     setTimeout(() => {
-                        orbArea.classList.remove('voice-active');
-                        voiceListening = false;
+                        document.querySelector('.voice-indicator').style.opacity = '0.3';
                     }, 500);
                 };
-
-                u.onerror = () => {
-                    orbArea.classList.remove('voice-active');
-                    voiceListening = false;
-                };
-
                 window.speechSynthesis.speak(u);
             } catch (e) {
-                console.warn('TTS indisponível:', e);
-                orbArea.classList.remove('voice-active');
+                console.warn('TTS indisponível');
             }
         }
 
-        /* ==================== FUNÇÕES DO CHAT ==================== */
-        function toggleChat() {
-            const chatBox = document.getElementById('chatBox');
-            chatBox.classList.toggle('collapsed');
+        // ==================== ANIMAÇÃO DO ANEL DE VOZ ====================
+        function configurarAnelVoz() {
+            const rings = document.querySelectorAll('.orb-ring');
+            let animating = true;
+
+            function animate() {
+                if (!animating) return;
+                rings.forEach((ring, i) => {
+                    const angle = (i / rings.length) * Math.PI * 2;
+                    const radius = parseFloat(ring.style.width) / 2;
+                    const x = Math.cos(angle) * 5;
+                    const y = Math.sin(angle) * 5;
+                    ring.style.transform = `rotate(${Date.now() / 1000 + i}rad) translate(${x}px, ${y}px)`;
+                });
+                requestAnimationFrame(animate);
+            }
+
+            if (animating) animate();
         }
 
-        function maximizar() {
-            const chatBox = document.getElementById('chatBox');
-            chatBox.classList.add('maximized');
+        // ==================== MENU DE PERFIL ====================
+        function toggleMenu() {
+            const menu = document.getElementById('userMenu');
+            menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
         }
 
-        function fecharChat() {
-            const chatBox = document.getElementById('chatBox');
-            chatBox.style.display = 'none';
-        }
-
-        function toggleChatFull() {
-            const chatBox = document.getElementById('chatBox');
-            chatBox.classList.toggle('maximized');
-        }
-
-        /* ==================== CARREGAR PERFIL ==================== */
-        function carregarPerfil() {
-            // Este seria chamado após login bem-sucedido
-            // Para simplificar, já verificamos no DOMContentLoaded
+        // ==================== ANIMAÇÕES ====================
+        // Animação de pulsação da esfera central
+        function animarOrbCentral() {
+            const orbCore = document.querySelector('.orb-core');
+            if (orbCore) {
+                setInterval(() => {
+                    orbCore.style.boxShadow = `
+                        0 0 20px rgba(0, 170, 255, 0.3),
+                        0 0 40px rgba(0, 170, 255, 0.2),
+                        inset 0 0 30px rgba(0, 0, 0, 0.5)
+                    `;
+                    setTimeout(() => {
+                        orbCore.style.boxShadow = `
+                            0 0 30px rgba(0, 170, 255, 0.3),
+                            0 0 60px rgba(0, 170, 255, 0.2),
+                            inset 0 0 50px rgba(0, 0, 0, 0.5)
+                        `;
+                    }, 500);
+                }, 2000);
+            }
         }
     </script>
 
