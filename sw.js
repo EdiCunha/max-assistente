@@ -1,4 +1,4 @@
-const CACHE_NAME = "max-v2";
+const CACHE_NAME = "max-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
