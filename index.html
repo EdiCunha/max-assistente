@@ -54,7 +54,17 @@ body.sem-movimento .orbit,body.sem-movimento .robot{animation:none!important}
 .login .hint{color:#87a8d0;font-size:11px;margin:8px 0}
 .login-msg{color:#ffb3c8;font-size:12px;min-height:16px;margin:6px 0}
 .side-foot #userInfo{margin:8px 2px;color:#bdf9ff;font-size:11px;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){.orbit,.robot,.mic.active{animation:none!important}}
+.iconbtn.wake-on{background:linear-gradient(145deg,#1aaeff,#1249d9);border-color:#39e7ff;color:#fff;box-shadow:0 0 16px rgba(0,200,255,.65);animation:wakePulse 1.6s infinite alternate}
+@keyframes wakePulse{to{box-shadow:0 0 26px rgba(57,231,255,.95)}}
+#wakeTopBtn.listening{background:#e83e78;border-color:#ff8ab4;box-shadow:0 0 18px #ff3d88}
+#settingsWindow{max-height:84vh}
+#loginWindow{max-height:84vh}
+.voice-info{font-size:11px;color:#8fd8ff;background:rgba(0,120,220,.14);border:1px solid var(--line);border-radius:9px;padding:7px 9px;margin:6px 0 2px;line-height:1.35}
+label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;flex:0 0 auto}
+#sttEngineSelect,#ttsEngineSelect{max-width:54%;font-size:12px;padding:5px 6px}
+.settings label{gap:8px}
+@media(max-width:520px){.topbar{gap:6px;right:8px;top:8px}.topbar .iconbtn{width:34px;height:34px;font-size:15px}.topbar .pill{display:none}}
+@media(prefers-reduced-motion:reduce){.orbit,.robot,.mic.active,.iconbtn.wake-on{animation:none!important}}
 @media(max-width:900px){.sidebar{width:72px}.sidebar .brand-copy,.sidebar .nav span:not(.ico),.sidebar .side-foot{display:none}.sidebar .nav button{justify-content:center}.workspace{left:90px}.chatwin{left:5%;right:5%;top:9%;bottom:145px}.robot{left:2%;width:145px;height:235px;opacity:.45}.holo{right:8%;top:20%;width:230px;opacity:.55}.composer{left:5%;right:5%;bottom:15px}.quick,.history{display:none}.status{left:50%;bottom:76px}.topbar{right:8px;top:8px}.login{left:5%;right:5%;width:auto;top:12%}}
 </style>
 </head>
@@ -78,7 +88,7 @@ body.sem-movimento .orbit,body.sem-movimento .robot{animation:none!important}
   <div class="side-foot"><div id="userInfo">Não conectado</div><button class="toolbtn" id="collapseBtn">« Recolher menu</button><div>● Sistema online · v1.0</div></div>
  </aside>
  <main class="workspace">
-  <div class="topbar"><span class="pill"><i class="online-dot"></i><span id="connection">Online</span></span><button class="iconbtn" id="accountBtn" title="Conta MAX">👤</button><button class="iconbtn" id="settingsBtn" title="Personalizar">⚙</button><button class="iconbtn" id="toggleRobot" title="Mostrar/ocultar robô">◉</button><button class="iconbtn" id="toggleGlobe" title="Mostrar/ocultar globo">◎</button></div>
+  <div class="topbar"><span class="pill"><i class="online-dot"></i><span id="connection">Online</span></span><button class="iconbtn" id="wakeTopBtn" title="Ativar/desativar o modo mãos livres 'Olá MAX'">🗣</button><button class="iconbtn" id="accountBtn" title="Conta MAX">👤</button><button class="iconbtn" id="settingsBtn" title="Personalizar">⚙</button><button class="iconbtn" id="toggleRobot" title="Mostrar/ocultar robô">◉</button><button class="iconbtn" id="toggleGlobe" title="Mostrar/ocultar globo">◎</button></div>
   <div class="holo" id="holo"><div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="globe"></div></div>
   <div class="robot" id="robot" aria-label="Robô assistente MAX">
    <svg viewBox="0 0 240 380" role="img" aria-label="Robô branco e azul">
@@ -118,6 +128,23 @@ body.sem-movimento .orbit,body.sem-movimento .robot{animation:none!important}
    <label>Voz da MAX (falar respostas) <input type="checkbox" id="voiceCheck" checked></label>
    <label>Microfone <input type="checkbox" id="micCheck" checked></label>
    <label>Incluir localização nas mensagens <input type="checkbox" id="locationCheck"></label>
+   <label>Escuta “Olá MAX” (mãos livres) <input type="checkbox" id="wakeCheck"></label>
+   <label>Conversa contínua (MAX volta a ouvir) <input type="checkbox" id="continuousCheck"></label>
+   <label>Entrada de voz (STT)
+    <select id="sttEngineSelect">
+     <option value="auto">Automático (navegador → servidor)</option>
+     <option value="browser">Navegador (Chrome/Edge)</option>
+     <option value="vosk">Servidor MAX · Vosk</option>
+    </select>
+   </label>
+   <label>Saída de voz (TTS)
+    <select id="ttsEngineSelect">
+     <option value="auto">Automático (servidor → navegador)</option>
+     <option value="browser">Navegador</option>
+     <option value="piper">Servidor MAX · Piper</option>
+    </select>
+   </label>
+   <div class="voice-info" id="voiceEngineInfo">Motores de voz: navegador disponível. O servidor (Vosk/Piper) é detectado após o login.</div>
    <label>Estilo de resposta <select id="styleSelect"><option>Equilibrado</option><option>Objetivo</option><option>Detalhado</option><option>Criativo</option></select></label>
    <label>Tema <select id="themeSelect"><option>Azul neon</option><option>Roxo cósmico</option><option>Verde holográfico</option></select></label>
    <button class="toolbtn" id="saveSettings">✓ Aplicar preferências</button>
@@ -155,7 +182,7 @@ const API_BASE=(()=>{
 })();
 let history=[], recognition=null, isListening=false, busy=false, listenError=false;
 let lastLocation=null, pending2faUserId=null, authMode='login';
-const PREFS_PADRAO={robot:true,globe:true,rings:true,motion:true,voice:true,mic:true,location:false,theme:'Azul neon',style:'Equilibrado'};
+const PREFS_PADRAO={robot:true,globe:true,rings:true,motion:true,voice:true,mic:true,location:false,wake:false,continuous:false,sttEngine:'auto',ttsEngine:'auto',theme:'Azul neon',style:'Equilibrado'};
 let prefs=Object.assign({},PREFS_PADRAO);
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('max_ui_prefs')||'{}'))}catch(e){}
 function token(){return localStorage.getItem('max_token')||localStorage.getItem('max_master_token')||''}
@@ -206,20 +233,153 @@ async function startVoiceVisual(mode){
     pulseTimer=setInterval(()=>{const l=.25+.2*Math.abs(Math.sin(Date.now()/180));h.style.transform='scale('+(1+l*.05)+')'},120);
   }
 }
-/* ----- Fala da MAX (TTS do navegador) ----- */
-function speak(text){
+/* =====================================================================
+   CAMADA DE VOZ DA MAX
+   TTS: navegador (SpeechSynthesis) e/ou servidor (POST /tts = Piper)
+   STT: navegador (SpeechRecognition) e/ou servidor (POST /stt = Vosk)
+   ===================================================================== */
+let voiceOpts=null;
+let ttsToken=0;
+let piperAudio=null, piperReject=null;
+let bargeStream=null,bargeCtx=null,bargeRaf=0,bargeArmed=false;
+
+async function carregarOpcoesVoz(){
+  if(token()){
+    try{
+      const r=await fetch(API_BASE+'/voz/opcoes',{headers:authHeaders()});
+      if(r.ok)voiceOpts=await r.json();
+    }catch(e){}
+  }
+  atualizarInfoVoz();
+}
+function atualizarInfoVoz(){
+  const el=$('#voiceEngineInfo');if(!el)return;
+  const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  const fala='speechSynthesis' in window;
+  let txt='Navegador: STT '+(sr?'ok':'indisponível (Chrome/Edge)')+' · TTS '+(fala?'ok':'indisponível');
+  if(voiceOpts){
+    txt+='  |  Servidor: Vosk '+(voiceOpts.stt==='vosk'?'ok':'indisponível')+' · Piper '+(voiceOpts.piper_disponivel?'ok':'indisponível');
+  }else{
+    txt+='  |  Servidor: faça login para detectar Vosk/Piper.';
+  }
+  el.textContent=txt;
+}
+function escolherTTS(){
+  const pref=(prefs.ttsEngine||'auto');
+  if(pref==='browser')return 'browser';
+  if(pref==='piper')return 'piper';
+  return (voiceOpts&&voiceOpts.piper_disponivel)?'piper':'browser';
+}
+function escolherSTT(){
+  const pref=(prefs.sttEngine||'auto');
+  const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  if(pref==='browser')return sr?'browser':'none';
+  if(pref==='vosk')return 'vosk';
+  if(sr)return 'browser';
+  return 'vosk';
+}
+function pararFala(){
+  ttsToken++;
+  try{if('speechSynthesis' in window)window.speechSynthesis.cancel()}catch(e){}
+  if(piperAudio){
+    try{piperAudio.onended=null;piperAudio.onerror=null;piperAudio.pause()}catch(e){}
+    if(piperReject){try{piperReject(new Error('cancelado'))}catch(e){}piperReject=null}
+    piperAudio=null;
+  }
+  pararBargeIn();
+}
+function falaNavegador(texto){
+  return new Promise(resolve=>{
+    if(!('speechSynthesis' in window))return resolve();
+    const u=new SpeechSynthesisUtterance(texto);
+    u.lang='pt-BR';u.rate=1;u.pitch=1;u.volume=1;
+    try{
+      const vs=window.speechSynthesis.getVoices();
+      const v=vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt-br'))||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));
+      if(v)u.voice=v;
+    }catch(e){}
+    u.onend=()=>resolve();u.onerror=()=>resolve();
+    window.speechSynthesis.speak(u);
+  });
+}
+function falaPiper(texto){
+  return new Promise(async(resolve,reject)=>{
+    try{
+      const body=new URLSearchParams();body.set('texto',texto);
+      const r=await fetch(API_BASE+'/tts',{method:'POST',headers:Object.assign({'Content-Type':'application/x-www-form-urlencoded'},authHeaders()),body});
+      if(!r.ok)throw new Error('Piper '+r.status);
+      const blob=await r.blob();
+      if(!blob||blob.size<200)throw new Error('áudio vazio');
+      const url=URL.createObjectURL(blob);
+      const a=new Audio(url);piperAudio=a;piperReject=reject;
+      a.onended=()=>{URL.revokeObjectURL(url);if(piperAudio===a){piperAudio=null;piperReject=null}resolve()};
+      a.onerror=()=>{URL.revokeObjectURL(url);if(piperAudio===a){piperAudio=null;piperReject=null}reject(new Error('audio piper'))};
+      await a.play();
+    }catch(e){reject(e)}
+  });
+}
+/* Interrupção por energia do microfone (apenas nos modos mãos-livres).
+   Toque no botão do microfone sempre interrompe, independentemente disto. */
+function pararBargeIn(){
+  bargeArmed=false;
+  if(bargeRaf)cancelAnimationFrame(bargeRaf);bargeRaf=0;
+  if(bargeStream){bargeStream.getTracks().forEach(t=>t.stop());bargeStream=null}
+  if(bargeCtx){try{bargeCtx.close()}catch(e){}bargeCtx=null}
+}
+async function armarBargeIn(){
+  if(!(prefs.wake||prefs.continuous))return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  pararBargeIn();
+  try{
+    bargeStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const AC=window.AudioContext||window.webkitAudioContext;bargeCtx=new AC();
+    const src=bargeCtx.createMediaStreamSource(bargeStream);
+    const an=bargeCtx.createAnalyser();an.fftSize=256;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount);
+    let acima=0;bargeArmed=true;
+    const loop=()=>{
+      if(!bargeArmed)return;
+      an.getByteFrequencyData(data);
+      let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+      const nivel=(sum/data.length)/255;
+      if(nivel>0.22)acima++;else acima=Math.max(0,acima-1);
+      if(acima>=9){
+        pararFala();
+        try{Voice.iniciarComando({manual:false,motivo:'barge-in'})}catch(e){}
+        return;
+      }
+      bargeRaf=requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){pararBargeIn()}
+}
+async function speak(text){
   const voiceOn=!$('#voiceCheck')||$('#voiceCheck').checked;
-  if(!voiceOn||!('speechSynthesis' in window)){status('MAX pronta para interagir');setRobotState('');return}
-  window.speechSynthesis.cancel();
   const clean=(text||'').replace(/https?:\/\/\S+/g,'').replace(/[*_`>#]/g,'').trim();
-  if(!clean){status('MAX pronta para interagir');setRobotState('');return}
-  const u=new SpeechSynthesisUtterance(clean);
-  u.lang='pt-BR';u.rate=1;u.pitch=1;u.volume=1;
-  try{const v=window.speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith('pt'));if(v)u.voice=v}catch(e){}
-  const done=()=>{status('MAX pronta para interagir');setRobotState('');stopVoiceVisual()};
-  u.onstart=()=>{status('MAX respondendo por voz');setRobotState('talking');startVoiceVisual('max')};
-  u.onend=done;u.onerror=done;
-  window.speechSynthesis.speak(u);
+  pararFala();
+  if(!voiceOn||!clean){status('MAX pronta para interagir');setRobotState('');return}
+  const meuToken=++ttsToken;
+  status('MAX respondendo por voz');setRobotState('talking');startVoiceVisual('max');
+  armarBargeIn();
+  const motor=escolherTTS();
+  try{
+    if(motor==='piper'){
+      try{
+        await falaPiper(clean);
+      }catch(e){
+        if(meuToken!==ttsToken)return;
+        toast('Voz do servidor indisponível; usando a voz do navegador.');
+        await falaNavegador(clean);
+      }
+    }else{
+      await falaNavegador(clean);
+    }
+  }finally{
+    if(meuToken===ttsToken){
+      pararBargeIn();
+      status('MAX pronta para interagir');setRobotState('');stopVoiceVisual();
+    }
+  }
 }
 /* ----- Localização (somente com a sua permissão) ----- */
 function obterLocalizacao(){
@@ -261,7 +421,7 @@ async function send(text){
     if(data.autorizacao&&data.autorizacao.token){
       addMessage('assistant','Código de autorização: '+data.autorizacao.token+'\n'+(data.autorizacao.descricao||'')+'\nPara confirmar, responda: autorizo '+data.autorizacao.token);
     }
-    speak(reply);
+    speak(reply).then(()=>{try{Voice.afterReply()}catch(e){}}).catch(()=>{});
   }catch(e){
     thinking.textContent='Não consegui conectar ao backend da MAX. Verifique a conexão e tente novamente. ('+e.message+')';
     status('Falha na conexão');setRobotState('');
@@ -271,21 +431,256 @@ async function send(text){
 }
 $('#chatForm').addEventListener('submit',e=>{e.preventDefault();send(message.value)});
 message.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(message.value)}});
-/* ----- Microfone: reconhece a voz e envia ao terminar de falar ----- */
+/* =====================================================================
+   STT (NAVEGADOR/VOSK) + WAKE WORD “OLÁ MAX” + ORQUESTRAÇÃO DE TURNOS
+   ===================================================================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const Voice={
+  wakeRec:null, wakeAtivo:false, wakeDesejado:false, wakeTimer:0,
+  cmdRec:null, cmdAtivo:false,
+  recorder:null, chunks:[], recStream:null, gravando:false, silencioRAF:0,
+
+  /* ---------- Wake word ---------- */
+  ehChamadaWake(texto){
+    const s=' '+String(texto||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+    if(/ (ola|oi|ei|e ai|hey) max /.test(s))return true;
+    const limpa=s.trim();
+    if(limpa==='max')return true;
+    if(/^max [a-z ]{0,20}$/.test(limpa))return true;
+    return false;
+  },
+  atualizarBotaoWake(){
+    const b=$('#wakeTopBtn');if(!b)return;
+    b.classList.toggle('wake-on',!!this.wakeDesejado);
+    b.classList.toggle('listening',!!this.wakeAtivo);
+  },
+  iniciarWake(){
+    if(!SR){
+      toast('“Olá MAX” precisa do reconhecimento de voz do navegador (Chrome/Edge).');
+      const w=$('#wakeCheck');if(w)w.checked=false;prefs.wake=false;
+      this.atualizarBotaoWake();return;
+    }
+    this.wakeDesejado=true;prefs.wake=true;
+    const w=$('#wakeCheck');if(w)w.checked=true;
+    this.atualizarBotaoWake();
+    toast('Modo mãos livres: diga “Olá MAX”');
+    status('Aguardando “Olá MAX”…');
+    this._loopWake();
+  },
+  _loopWake(){
+    if(!this.wakeDesejado||this.cmdAtivo||this.gravando||this.wakeAtivo)return;
+    let rec;
+    try{rec=new SR()}catch(e){this.wakeTimer=setTimeout(()=>this._loopWake(),1200);return}
+    rec.lang='pt-BR';rec.continuous=true;rec.interimResults=true;
+    this.wakeRec=rec;this.wakeAtivo=true;this.atualizarBotaoWake();
+    rec.onresult=e=>{
+      let t='';
+      for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';
+      if(this.ehChamadaWake(t)){
+        this.pararWake(false);
+        this._beep();
+        this.iniciarComando({manual:false,motivo:'wake'});
+      }
+    };
+    rec.onerror=ev=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        this.wakeDesejado=false;prefs.wake=false;
+        const w=$('#wakeCheck');if(w)w.checked=false;
+        toast('Permissão de microfone negada para o “Olá MAX”.');
+      }
+    };
+    rec.onend=()=>{
+      this.wakeAtivo=false;this.wakeRec=null;this.atualizarBotaoWake();
+      if(this.wakeDesejado&&!this.cmdAtivo&&!this.gravando){
+        clearTimeout(this.wakeTimer);
+        this.wakeTimer=setTimeout(()=>this._loopWake(),650);
+      }
+    };
+    try{rec.start()}catch(e){
+      this.wakeAtivo=false;
+      clearTimeout(this.wakeTimer);
+      this.wakeTimer=setTimeout(()=>this._loopWake(),1200);
+    }
+  },
+  pararWake(desativar){
+    if(desativar){this.wakeDesejado=false;prefs.wake=false;const w=$('#wakeCheck');if(w)w.checked=false}
+    clearTimeout(this.wakeTimer);
+    if(this.wakeRec){try{this.wakeRec.onend=null;this.wakeRec.stop()}catch(e){}this.wakeRec=null}
+    this.wakeAtivo=false;this.atualizarBotaoWake();
+  },
+  _beep(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;const c=new AC();
+      const o=c.createOscillator(),g=c.createGain();
+      o.frequency.value=880;o.type='sine';g.gain.value=.08;
+      o.connect(g);g.connect(c.destination);o.start();
+      g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.16);
+      o.stop(c.currentTime+.18);
+      setTimeout(()=>c.close().catch(()=>{}),300);
+    }catch(e){}
+  },
+
+  /* ---------- Comando de voz (STT) ---------- */
+  async iniciarComando(opcoes){
+    opcoes=opcoes||{};
+    if(this.cmdAtivo||this.gravando)return;
+    pararFala();
+    this.pararWake(false);
+    const motor=escolherSTT();
+    if(motor==='none'){
+      addMessage('assistant','Reconhecimento de voz do navegador indisponível. Use Chrome/Edge ou escolha “Servidor MAX · Vosk” em Configurações (com login).');
+      toast('STT indisponível neste navegador');
+      this._destravar();return;
+    }
+    if(motor==='vosk'){await this._iniciarVosk();return}
+    this._iniciarBrowser();
+  },
+  _iniciarBrowser(){
+    if(!SR){this._iniciarVosk();return}
+    let rec;
+    try{rec=new SR()}catch(e){toast('Não foi possível abrir o microfone.');this._destravar();return}
+    rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;
+    this.cmdRec=rec;this.cmdAtivo=true;listenError=false;isListening=true;
+    let final='';
+    $('#micBtn').classList.add('active');
+    status('Ouvindo você…');setRobotState('listening');startVoiceVisual('user');
+    rec.onstart=()=>{this.permissaoMic='granted'};
+    rec.onresult=e=>{
+      let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;
+      final=t;message.value=t;
+    };
+    rec.onerror=ev=>{
+      listenError=true;
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+        this.permissaoMic='denied';toast('Permissão de microfone negada. Autorize no navegador.');
+      }else if(ev.error==='no-speech'){
+        /* silêncio: onend trata */
+      }else if(ev.error!=='aborted'){
+        toast('Erro no microfone: '+ev.error);
+      }
+    };
+    rec.onend=()=>{
+      const texto=(final||message.value||'').trim();
+      this.cmdAtivo=false;this.cmdRec=null;isListening=false;
+      $('#micBtn').classList.remove('active');stopVoiceVisual();setRobotState('');
+      if(listenError){this._destravar();return}
+      if(texto){message.value='';send(texto)}
+      else{status('MAX pronta para interagir');this._destravar()}
+    };
+    try{rec.start()}catch(e){
+      this.cmdAtivo=false;isListening=false;
+      $('#micBtn').classList.remove('active');stopVoiceVisual();
+      toast('Não foi possível iniciar o microfone.');this._destravar();
+    }
+  },
+  async _iniciarVosk(){
+    if(!token()){
+      toast('Entre na Conta MAX para usar o Vosk no servidor.');
+      $('#loginWindow').classList.add('open');this._destravar();return;
+    }
+    if(voiceOpts&&voiceOpts.stt!=='vosk'){
+      toast('Vosk indisponível no servidor; usando o navegador.');
+      if(SR)return this._iniciarBrowser();
+      this._destravar();return;
+    }
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      this.permissaoMic='granted';
+    }catch(e){
+      toast('Permissão de microfone negada.');this._destravar();return;
+    }
+    this.recStream=stream;
+    let mime='';
+    if(window.MediaRecorder){
+      for(const c of ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']){
+        try{if(MediaRecorder.isTypeSupported(c)){mime=c;break}}catch(e){}
+      }
+    }
+    let mr;
+    try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}
+    catch(e){stream.getTracks().forEach(t=>t.stop());toast('Gravação não suportada; use o Chrome.');this._destravar();return}
+    this.recorder=mr;this.chunks=[];this.gravando=true;
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)this.chunks.push(e.data)};
+    mr.onstop=async()=>{
+      const blob=new Blob(this.chunks,{type:mr.mimeType||'audio/webm'});
+      this.chunks=[];this.gravando=false;
+      if(this.voskCtx){try{this.voskCtx.close()}catch(e){}this.voskCtx=null}
+      $('#micBtn').classList.remove('active');isListening=false;stopVoiceVisual();setRobotState('');
+      if(blob.size<900){toast('Não ouvi nenhuma fala.');this._destravar();return}
+      status('Transcrevendo no servidor (Vosk)…');
+      try{
+        const fd=new FormData();fd.append('arquivo',blob,'comando.webm');
+        const r=await fetch(API_BASE+'/stt',{method:'POST',headers:authHeaders(),body:fd});
+        const d=await r.json().catch(()=>({}));
+        if(!r.ok)throw new Error(detalheErro(d,'Falha no STT '+r.status));
+        const texto=(d.texto||'').trim();
+        if(!texto){toast('Não entendi o áudio.');this._destravar();return}
+        message.value='';send(texto);
+      }catch(e){
+        toast('STT do servidor falhou: '+e.message);this._destravar();
+      }
+    };
+    mr.start(250);
+    isListening=true;$('#micBtn').classList.add('active');
+    status('Gravando… fale agora (toque no mic para enviar)');
+    setRobotState('listening');startVoiceVisual('user');
+    /* corte por silêncio (energia local) */
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();this.voskCtx=ctx;
+      const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();
+      an.fftSize=256;src.connect(an);const data=new Uint8Array(an.frequencyBinCount);
+      let falou=false,ultimaVoz=0;const inicio=Date.now();
+      const tick=()=>{
+        if(!this.gravando)return;
+        an.getByteFrequencyData(data);
+        let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+        const nivel=(sum/data.length)/255;
+        if(nivel>0.055){falou=true;ultimaVoz=Date.now()}
+        if(falou&&Date.now()-ultimaVoz>1400){this.pararComando();return}
+        if(Date.now()-inicio>25000){this.pararComando();return}
+        this.silencioRAF=requestAnimationFrame(tick);
+      };
+      tick();
+    }catch(e){/* se não der para medir, o usuário para no botão */}
+  },
+  pararComando(){
+    if(this.cmdAtivo&&this.cmdRec){try{this.cmdRec.stop()}catch(e){}}
+    if(this.gravando){
+      cancelAnimationFrame(this.silencioRAF);
+      try{if(this.recorder&&this.recorder.state!=='inactive')this.recorder.stop()}catch(e){}
+      if(this.recStream){this.recStream.getTracks().forEach(t=>t.stop());this.recStream=null}
+    }
+  },
+  _destravar(){
+    /* após falha ou silêncio, volta ao wake se ele estava ativo */
+    if(this.wakeDesejado)setTimeout(()=>this._loopWake(),500);
+    else{status('MAX pronta para interagir');this.atualizarBotaoWake()}
+  },
+  afterReply(){
+    /* a fala da MAX terminou: conversa contínua ou volta ao wake */
+    if(this.cmdAtivo||this.gravando)return;
+    if(prefs.continuous){
+      setTimeout(()=>{if(prefs.continuous&&!this.cmdAtivo&&!this.gravando)this.iniciarComando({manual:false,motivo:'continua'})},550);
+    }else if(this.wakeDesejado){
+      setTimeout(()=>this._loopWake(),450);
+    }
+  },
+  setWake(ligar){if(ligar)this.iniciarWake();else this.pararWake(true)}
+};
+/* Botão do microfone: toque interrompe a fala e/ou inicia/para o comando */
 $('#micBtn').addEventListener('click',()=>{
   if($('#micCheck')&&!$('#micCheck').checked){toast('Microfone desativado nas Configurações.');return}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){toast('Reconhecimento de voz não disponível neste navegador.');addMessage('assistant','Reconhecimento de voz não está disponível neste navegador. Use o Chrome ou o Edge, ou digite sua mensagem.');return}
-  if(isListening){try{recognition.stop()}catch(e){}return}
-  recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=true;recognition.continuous=false;
-  listenError=false;
-  recognition.onstart=()=>{isListening=true;$('#micBtn').classList.add('active');status('Ouvindo você…');setRobotState('listening');startVoiceVisual('user')};
-  recognition.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;message.value=t};
-  recognition.onerror=()=>{listenError=true;toast('Não foi possível acessar o microfone. Verifique a permissão do navegador.')};
-  recognition.onend=()=>{const t=message.value;const erro=listenError;finishListen();if(!erro&&t.trim())send(t)};
-  try{recognition.start()}catch(e){toast('Não foi possível iniciar o microfone.');finishListen()}
+  if(Voice.cmdAtivo||Voice.gravando){Voice.pararComando();return}
+  Voice.iniciarComando({manual:true});
 });
-function finishListen(){isListening=false;$('#micBtn').classList.remove('active');status('MAX pronta para interagir');setRobotState('');stopVoiceVisual()}
+/* Botão superior do wake word */
+$('#wakeTopBtn').addEventListener('click',()=>{
+  if(Voice.wakeDesejado){Voice.pararWake(true);toast('Modo mãos livres desligado');status('MAX pronta para interagir')}
+  else{Voice.iniciarWake()}
+});
+/* Conversa contínua força a saída de voz ligada */
+$('#continuousCheck').addEventListener('change',e=>{if(e.target.checked){const v=$('#voiceCheck');if(v&&!v.checked){v.checked=true;toast('A voz da MAX foi ativada para a conversa contínua.')}}});
 /* ----- Conta MAX: login, cadastro e código 2FA ----- */
 function loginMsg(t){const el=$('#loginMsg');if(el)el.textContent=t||''}
 function updateAccountUI(){
@@ -393,14 +788,25 @@ function aplicarPrefs(r){
   $('#robotCheck').checked=!!r.robot;$('#globeCheck').checked=!!r.globe;$('#ringsCheck').checked=!!r.rings;
   $('#motionCheck').checked=!!r.motion;$('#voiceCheck').checked=!!r.voice;$('#micCheck').checked=!!r.mic;
   $('#locationCheck').checked=!!r.location;
+  $('#wakeCheck').checked=!!r.wake;$('#continuousCheck').checked=!!r.continuous;
+  if(r.sttEngine)$('#sttEngineSelect').value=r.sttEngine;
+  if(r.ttsEngine)$('#ttsEngineSelect').value=r.ttsEngine;
   if(r.theme)$('#themeSelect').value=r.theme;
   if(r.style)$('#styleSelect').value=r.style;
   aplicarTema(r.theme||'Azul neon');
+  if(typeof Voice!=='undefined')Voice.atualizarBotaoWake();
 }
 function lerPrefs(){
-  return {robot:$('#robotCheck').checked,globe:$('#globeCheck').checked,rings:$('#ringsCheck').checked,motion:$('#motionCheck').checked,voice:$('#voiceCheck').checked,mic:$('#micCheck').checked,location:$('#locationCheck').checked,theme:$('#themeSelect').value,style:$('#styleSelect').value};
+  return {
+    robot:$('#robotCheck').checked,globe:$('#globeCheck').checked,rings:$('#ringsCheck').checked,
+    motion:$('#motionCheck').checked,voice:$('#voiceCheck').checked,mic:$('#micCheck').checked,
+    location:$('#locationCheck').checked,wake:$('#wakeCheck').checked,continuous:$('#continuousCheck').checked,
+    sttEngine:$('#sttEngineSelect').value,ttsEngine:$('#ttsEngineSelect').value,
+    theme:$('#themeSelect').value,style:$('#styleSelect').value
+  };
 }
 async function sincronizarPreferencias(){
+  carregarOpcoesVoz();
   if(!token())return;
   try{
     const r=await fetch(API_BASE+'/preferencias',{headers:authHeaders()});
@@ -408,12 +814,19 @@ async function sincronizarPreferencias(){
     const d=await r.json();
     if(typeof d.voz_saida_ativo==='boolean')$('#voiceCheck').checked=d.voz_saida_ativo;
     if(typeof d.microfone_ativo==='boolean')$('#micCheck').checked=d.microfone_ativo;
+    // wake/contínua ficam como preferência deste aparelho (exigem gesto do usuário para ligar o mic)
+    if(d.voz_engine==='piper')$('#ttsEngineSelect').value='piper';
+    else if(d.voz_engine==='navegador'&&prefs.ttsEngine==='piper')$('#ttsEngineSelect').value='browser';
   }catch(e){}
 }
 $('#saveSettings').addEventListener('click',async ()=>{
   prefs=lerPrefs();
   localStorage.setItem('max_ui_prefs',JSON.stringify(prefs));
   syncVisuals();aplicarTema(prefs.theme);
+  if(typeof Voice!=='undefined'){
+    if(Voice.wakeDesejado!==prefs.wake)Voice.setWake(prefs.wake);
+    else Voice.atualizarBotaoWake();
+  }
   $('#settingsWindow').classList.remove('open');
   toast('Preferências aplicadas');
   if(token()){
@@ -421,6 +834,10 @@ $('#saveSettings').addEventListener('click',async ()=>{
       const b=new URLSearchParams();
       b.set('voz_saida_ativo',String(prefs.voice));
       b.set('microfone_ativo',String(prefs.mic));
+      b.set('wake_word_ativo',String(prefs.wake));
+      b.set('escuta_continua_ativo',String(prefs.continuous));
+      if(prefs.ttsEngine==='browser')b.set('voz_engine','navegador');
+      else if(prefs.ttsEngine==='piper')b.set('voz_engine','piper');
       const r=await fetch(API_BASE+'/preferencias',{method:'POST',headers:authHeaders(),body:b});
       if(!r.ok)throw new Error('servidor '+r.status);
       toast('Preferências aplicadas e salvas na sua conta');
@@ -481,6 +898,8 @@ function checarSaude(){
 }
 aplicarPrefs(prefs);
 syncVisuals();
+if(typeof Voice!=='undefined')Voice.atualizarBotaoWake();
+atualizarInfoVoz();
 updateAccountUI();
 verificarSessao();
 sincronizarPreferencias();
