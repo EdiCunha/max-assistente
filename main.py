@@ -22,12 +22,15 @@ import ipaddress
 import secrets
 import socket
 import wave
+import io
+import threading
+import tempfile
 from urllib.parse import urlparse
 from datetime import datetime, timedelta
 from typing import List, Optional
 
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -1280,24 +1283,305 @@ def transcrever_vosk(caminho_arquivo_audio: str) -> str:
 
 
 # ============================================================================
-# PIPER TTS
+# TTS DO SERVIDOR: Piper neural (offline) -> gTTS -> espeak-ng (offline)
+# Gera áudio real (WAV/MP3) para tocar no elemento <audio> do dispositivo,
+# saindo diretamente nos autofalantes (e não no canal virtual de voz).
 # ============================================================================
-def sintetizar_piper(texto: str, caminho_saida: str = "resposta.wav"):
-    if not PIPER_MODEL or not os.path.exists(PIPER_MODEL):
-        with open(caminho_saida, "wb") as f:
-            f.write(b"")
-        return caminho_saida
+PIPER_VOZES = {
+    "feminina": (
+        "pt_BR-faber-medium",
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
+    ),
+    "masculina": (
+        "pt_BR-edresson-medium",
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/edresson/medium/pt_BR-edresson-medium.onnx",
+    ),
+}
+PIPER_CACHE_DIR = os.getenv("PIPER_CACHE_DIR") or os.path.join(BASE_DIR, "modelos", "piper")
+_piper_instancias = {}
+_piper_lock = threading.RLock()
+_piper_download_lock = threading.Lock()
+_piper_preparando = set()
+_tts_preparo_iniciado = False
 
+
+def _normalizar_perfil_voz(perfil: Optional[str]) -> str:
+    p = (perfil or "feminina").strip().lower()
+    if p in ("masculina", "m", "male", "edresson", "cadu", "jeff"):
+        return "masculina"
+    return "feminina"
+
+
+def _dirs_modelo_piper() -> List[str]:
+    candidatos = [
+        PIPER_CACHE_DIR,
+        os.path.join(BASE_DIR, "modelos", "piper"),
+        "/tmp/max_piper",
+        os.path.join(BASE_DIR, "modelos"),
+    ]
+    vistos, saida = set(), []
+    for d in candidatos:
+        if d and d not in vistos:
+            vistos.add(d)
+            saida.append(d)
+    return saida
+
+
+def _dir_gravavel_piper() -> str:
+    for d in [PIPER_CACHE_DIR, "/tmp/max_piper"]:
+        try:
+            os.makedirs(d, exist_ok=True)
+            if os.access(d, os.W_OK):
+                return d
+        except Exception:
+            continue
+    return "/tmp"
+
+
+def _caminho_modelo_piper_existente(perfil: str) -> Optional[str]:
+    perfil = _normalizar_perfil_voz(perfil)
+    if perfil == "feminina" and PIPER_MODEL and os.path.isfile(PIPER_MODEL) and os.path.isfile(PIPER_MODEL + ".json"):
+        return PIPER_MODEL
+    nome, _ = PIPER_VOZES[perfil]
+    for d in _dirs_modelo_piper():
+        cam = os.path.join(d, nome + ".onnx")
+        if os.path.isfile(cam) and os.path.getsize(cam) > 1000000 and os.path.isfile(cam + ".json"):
+            return cam
+    return None
+
+
+def _importar_piper():
     try:
-        subprocess.run(
-            [PIPER_BIN, "--model", PIPER_MODEL, "--output_file", caminho_saida],
-            input=texto.encode(),
-            check=True,
-        )
+        from piper_tts import PiperVoice, SynthesisConfig
+        return PiperVoice, SynthesisConfig
     except Exception:
-        with open(caminho_saida, "wb") as f:
-            f.write(b"")
-    return caminho_saida
+        try:
+            from piper import PiperVoice, SynthesisConfig
+            return PiperVoice, SynthesisConfig
+        except Exception:
+            return None, None
+
+
+def _piper_lib_disponivel() -> bool:
+    V, _ = _importar_piper()
+    return V is not None
+
+
+def _espeak_bin() -> Optional[str]:
+    return shutil.which("espeak-ng") or shutil.which("espeak")
+
+
+def _gtts_disponivel() -> bool:
+    try:
+        from gtts import gTTS  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _baixar_url_para_arquivo(url: str, destino: str) -> None:
+    parcial = destino + ".part"
+    try:
+        with requests.get(url, stream=True, timeout=(15, 180)) as r:
+            r.raise_for_status()
+            with open(parcial, "wb") as f:
+                for bloco in r.iter_content(chunk_size=1024 * 256):
+                    if bloco:
+                        f.write(bloco)
+        if os.path.getsize(parcial) < 1000:
+            raise RuntimeError("Download incompleto do modelo de voz")
+        os.replace(parcial, destino)
+    finally:
+        try:
+            if os.path.exists(parcial):
+                os.remove(parcial)
+        except Exception:
+            pass
+
+
+def _garantir_modelo_piper(perfil: str) -> Optional[str]:
+    perfil = _normalizar_perfil_voz(perfil)
+    cam = _caminho_modelo_piper_existente(perfil)
+    if cam:
+        return cam
+    with _piper_download_lock:
+        cam = _caminho_modelo_piper_existente(perfil)
+        if cam:
+            return cam
+        nome, base_url = PIPER_VOZES[perfil]
+        pasta = _dir_gravavel_piper()
+        destino_onnx = os.path.join(pasta, nome + ".onnx")
+        destino_json = destino_onnx + ".json"
+        _baixar_url_para_arquivo(base_url + ".json", destino_json)
+        _baixar_url_para_arquivo(base_url, destino_onnx)
+        return destino_onnx
+
+
+def _obter_voz_piper(perfil: str):
+    perfil = _normalizar_perfil_voz(perfil)
+    with _piper_lock:
+        if perfil in _piper_instancias:
+            return _piper_instancias[perfil]
+        cam = _caminho_modelo_piper_existente(perfil)
+        if not cam:
+            return None
+        V, _ = _importar_piper()
+        if not V:
+            return None
+        try:
+            voz = V.load(cam)
+            _piper_instancias[perfil] = voz
+            return voz
+        except Exception as e:
+            print(f"[TTS] Erro ao carregar Piper ({perfil}): {e}")
+            return None
+
+
+def _preparar_perfil_bg(perfil: str) -> None:
+    perfil = _normalizar_perfil_voz(perfil)
+    try:
+        _garantir_modelo_piper(perfil)
+        _obter_voz_piper(perfil)
+    except Exception as e:
+        print(f"[TTS] Preparação do Piper em segundo plano falhou: {e}")
+    finally:
+        _piper_preparando.discard(perfil)
+
+
+def _agendar_preparo_piper(perfil: str = "feminina") -> None:
+    perfil = _normalizar_perfil_voz(perfil)
+    if perfil in _piper_preparando or perfil in _piper_instancias:
+        return
+    if not _piper_lib_disponivel():
+        return
+    _piper_preparando.add(perfil)
+    t = threading.Thread(target=_preparar_perfil_bg, args=(perfil,), daemon=True)
+    t.start()
+
+
+def _iniciar_preparo_tts() -> None:
+    global _tts_preparo_iniciado
+    if _tts_preparo_iniciado:
+        return
+    _tts_preparo_iniciado = True
+    _agendar_preparo_piper("feminina")
+
+
+def sintetizar_piper(texto: str, caminho_saida: str = "resposta.wav", perfil: str = "feminina", velocidade: float = 1.0) -> bool:
+    """Sintetiza WAV com Piper. Retorna True/False (nunca cria arquivo vazio)."""
+    try:
+        voz = _obter_voz_piper(perfil)
+        if voz is None:
+            return False
+        _, SynthesisConfig = _importar_piper()
+        syn = SynthesisConfig(length_scale=round(1.0 / max(0.6, min(1.6, velocidade)), 3)) if SynthesisConfig else None
+        tmp_saida = caminho_saida + ".tmp.wav"
+        try:
+            with _piper_lock:
+                with wave.open(tmp_saida, "wb") as wf:
+                    if syn is not None:
+                        voz.synthesize_wav(texto, wf, syn_config=syn)
+                    else:
+                        voz.synthesize_wav(texto, wf)
+            if not os.path.exists(tmp_saida) or os.path.getsize(tmp_saida) < 200:
+                return False
+            os.replace(tmp_saida, caminho_saida)
+            return True
+        finally:
+            try:
+                if os.path.exists(tmp_saida):
+                    os.remove(tmp_saida)
+            except Exception:
+                pass
+    except Exception as e:
+        print(f"[TTS] Piper sintetizar_piper erro: {e}")
+        return False
+
+
+def _limpar_texto_tts(texto: str) -> str:
+    import re as _re
+    t = _re.sub(r"https?://\S+", " ", texto or "")
+    t = _re.sub(r"[*_`>#~|]", " ", t)
+    t = _re.sub(r"\s+", " ", t).strip()
+    if len(t) > 2000:
+        corte = t.rfind(".", 0, 2000)
+        t = t[:corte + 1] if corte > 200 else t[:2000]
+    return t
+
+
+def gerar_audio_tts(texto: str, perfil: str = "feminina", velocidade: float = 1.0):
+    """Retorna (conteudo_bytes, media_type, motor_usado). Usa fallback real no servidor."""
+    limpo = _limpar_texto_tts(texto)
+    if not limpo:
+        raise HTTPException(status_code=400, detail="Texto vazio para sintetizar voz.")
+    try:
+        vel = float(str(velocidade).replace(",", "."))
+    except Exception:
+        vel = 1.0
+    vel = max(0.6, min(1.6, vel))
+    perfil_norm = _normalizar_perfil_voz(perfil)
+
+    # 1) Piper neural (offline, rápido e natural) se o modelo já estiver pronto
+    try:
+        voz = _obter_voz_piper(perfil_norm)
+        if voz is not None:
+            _, SynthesisConfig = _importar_piper()
+            syn = SynthesisConfig(length_scale=round(1.0 / vel, 3)) if SynthesisConfig else None
+            buf = io.BytesIO()
+            with _piper_lock:
+                with wave.open(buf, "wb") as wf:
+                    if syn is not None:
+                        voz.synthesize_wav(limpo, wf, syn_config=syn)
+                    else:
+                        voz.synthesize_wav(limpo, wf)
+            dados = buf.getvalue()
+            if len(dados) > 200:
+                return dados, "audio/wav", "piper"
+    except Exception as e:
+        print(f"[TTS] Piper falhou, tentando fallback: {e}")
+    finally:
+        # Garante download/pré-carga para as próximas falas
+        if perfil_norm not in _piper_instancias:
+            try:
+                _agendar_preparo_piper(perfil_norm)
+            except Exception:
+                pass
+
+    # 2) gTTS (voz natural Google, MP3) — rápido enquanto o Piper baixa ou se faltar modelo
+    if _gtts_disponivel():
+        try:
+            from gtts import gTTS
+            buf = io.BytesIO()
+            gTTS(text=limpo, lang="pt-BR", slow=False, timeout=12).write_to_fp(buf)
+            dados = buf.getvalue()
+            if len(dados) > 200:
+                return dados, "audio/mpeg", "gtts"
+        except Exception as e:
+            print(f"[TTS] gTTS falhou, tentando espeak: {e}")
+
+    # 3) espeak-ng / espeak local (último recurso no servidor, gera WAV real)
+    bin_es = _espeak_bin()
+    if bin_es:
+        tmp_wav = os.path.join(tempfile.gettempdir(), f"max_tts_{uuid.uuid4().hex}.wav")
+        try:
+            subprocess.run(
+                [bin_es, "-v", "pt-br", "-s", str(int(160 * vel)), "-w", tmp_wav, limpo],
+                check=True, timeout=25, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            with open(tmp_wav, "rb") as f:
+                dados = f.read()
+            if len(dados) > 200:
+                return dados, "audio/wav", "espeak"
+        except Exception as e:
+            print(f"[TTS] espeak falhou: {e}")
+        finally:
+            try:
+                if os.path.exists(tmp_wav):
+                    os.remove(tmp_wav)
+            except Exception:
+                pass
+
+    raise HTTPException(status_code=503, detail="Motores de voz do servidor indisponíveis no momento.")
 
 
 # ============================================================================
@@ -1372,6 +1656,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-TTS-Engine", "Content-Type"],
 )
 
 # Servir modelos de IA (Vosk/face-api.js) a partir da pasta 'modelos' dentro do backend.
@@ -1421,6 +1706,12 @@ def inicializar():
         _garantir_master(db)
     finally:
         db.close()
+    # Prepara o motor de voz Piper em segundo plano (download/pré-carga do modelo)
+    # sem bloquear a subida do servidor.
+    try:
+        _iniciar_preparo_tts()
+    except Exception:
+        pass
 
 
 # ============================================================================
@@ -1846,6 +2137,8 @@ async def stt(arquivo: UploadFile = File(...), usuario: Usuario = Depends(get_us
             # Se já for WAV compatível ou ffmpeg indisponível, tenta o original
             caminho_usar = caminho_temp
         texto = transcrever_vosk(caminho_usar)
+        if texto.startswith(("Erro Vosk:", "Vosk não instalado", "Modelo Vosk não encontrado")):
+            raise HTTPException(status_code=503, detail=texto)
     finally:
         for p in (caminho_temp, caminho_wav):
             try:
@@ -1861,25 +2154,67 @@ async def stt(arquivo: UploadFile = File(...), usuario: Usuario = Depends(get_us
 
 # --- TTS ---
 @app.post("/tts")
-def tts(texto: str = Form(...), usuario: Usuario = Depends(get_usuario_atual)):
-    caminho_saida = f"/tmp/resposta_{usuario.id}.wav"
-    sintetizar_piper(texto, caminho_saida)
-    return FileResponse(caminho_saida, media_type="audio/wav", filename="resposta.wav")
+def tts(
+    texto: str = Form(...),
+    voz_perfil: Optional[str] = Form(None),
+    velocidade: Optional[str] = Form(None),
+    usuario: Usuario = Depends(get_usuario_atual),
+    db: Session = Depends(get_db),
+):
+    pref = obter_preferencia(usuario.id, db)
+    perfil = voz_perfil or getattr(pref, "voz_perfil", None) or "feminina"
+    vel = velocidade or getattr(pref, "voz_velocidade", None) or "1.0"
+    dados, media_type, motor = gerar_audio_tts(texto, perfil=perfil, velocidade=vel)
+    return Response(
+        content=dados,
+        media_type=media_type,
+        headers={
+            "X-TTS-Engine": motor,
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @app.get("/voz/opcoes")
 def voz_opcoes(usuario: Usuario = Depends(get_usuario_atual)):
+    piper_pronto = _piper_lib_disponivel() and (
+        bool(_piper_instancias) or _caminho_modelo_piper_existente("feminina") is not None
+    )
+    gtts_ok = _gtts_disponivel()
+    espeak_ok = bool(_espeak_bin())
+    if piper_pronto:
+        tts_servidor = "piper"
+    elif gtts_ok:
+        tts_servidor = "gtts"
+    elif espeak_ok:
+        tts_servidor = "espeak"
+    elif "feminina" in _piper_preparando:
+        tts_servidor = "preparando"
+    else:
+        tts_servidor = "indisponivel"
+
+    vosk_importavel = False
+    try:
+        import vosk  # noqa: F401
+        vosk_importavel = True
+    except Exception:
+        vosk_importavel = False
+    stt_servidor = "vosk" if (vosk_importavel and os.path.exists(VOSK_MODEL_PATH)) else "indisponivel"
+
     return {
         "engines": ["navegador", "piper"],
         "perfis": [
-            {"id": "feminina", "nome": "Feminina (navegador)"},
-            {"id": "masculina", "nome": "Masculina (navegador)"},
-            {"id": "robotica", "nome": "Robotizada (navegador)"},
+            {"id": "feminina", "nome": "Feminina (Piper Faber)"},
+            {"id": "masculina", "nome": "Masculina (Piper Edresson)"},
         ],
-        "piper_disponivel": bool(PIPER_MODEL and os.path.exists(PIPER_MODEL)),
-        "piper_model": PIPER_MODEL or "",
-        "stt": "vosk" if os.path.exists(VOSK_MODEL_PATH) else "indisponivel",
-        "dica": "No modo navegador você pode escolher qualquer voz instalada no seu sistema/navegador."
+        "piper_disponivel": bool(piper_pronto),
+        "piper_preparando": "feminina" in _piper_preparando,
+        "piper_model": _caminho_modelo_piper_existente("feminina") or PIPER_MODEL or "",
+        "gtts_disponivel": bool(gtts_ok),
+        "espeak_disponivel": bool(espeak_ok),
+        "tts_servidor": tts_servidor,
+        "stt": stt_servidor,
+        "dica": "Áudio real do servidor (Piper/gTTS) toca direto nos autofalantes pelo elemento <audio>; navegador usa SpeechSynthesis como reserva.",
     }
 
 
