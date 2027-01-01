@@ -231,11 +231,36 @@ label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;fle
     <div id="pcStatusBox" class="pc-card">Carregando status da ponte...</div>
     <div id="pcListaAgentes"></div>
     <div class="pc-card">
-     <strong>1. Conectar um computador à MAX</strong>
-     <p class="pc-hint">1) Baixe o agente local. 2) Gere o código de pareamento. 3) Rode o comando mostrado no terminal desse PC (Linux). O agente instala um serviço do seu próprio usuário (sem root) e se conecta à MAX por HTTPS de saída — sem abrir portas no roteador.</p>
+     <strong>1. Conectar um computador à MAX (instalação guiada)</strong>
+     <p class="pc-hint">A MAX prepara tudo para você. Em cada etapa ela pede seu consentimento (Sim/Não). Por segurança do navegador, a execução final acontece quando você cola 1 comando no terminal (esse comando faz o download + instalação + pareamento automaticamente).</p>
      <div class="pc-row">
-      <button type="button" class="toolbtn" id="pcBaixarAgente">⬇ Baixar agente_max.py</button>
-      <button type="button" class="toolbtn" id="pcGerarCodigo">🔑 Gerar código de pareamento</button>
+      <button type="button" class="toolbtn" id="pcInstalarGuiado">🚀 Instalação guiada (recomendado)</button>
+      <button type="button" class="toolbtn" id="pcBaixarAgente">⬇ Só baixar agente_max.py</button>
+      <button type="button" class="toolbtn" id="pcGerarCodigo">🔑 Só gerar código</button>
+     </div>
+     <div id="pcFluxoGuiado" style="display:none;margin-top:10px">
+      <div class="pc-card" id="pcStep1" style="margin:8px 0">
+       <div><strong>Passo 1 — Baixar o arquivo do agente?</strong></div>
+       <div class="pc-hint">O arquivo <code>agente_max.py</code> será baixado do servidor MAX para o seu PC.</div>
+       <div class="pc-row"><button type="button" class="toolbtn" id="pcStep1Sim">✅ Sim, baixar</button><button type="button" class="toolbtn" id="pcStep1Nao">❌ Não</button></div>
+       <div id="pcStep1Status" class="pc-hint"></div>
+      </div>
+      <div class="pc-card" id="pcStep2" style="margin:8px 0;display:none">
+       <div><strong>Passo 2 — Gerar código e preparar a instalação automática?</strong></div>
+       <div class="pc-hint">A MAX vai gerar um código de pareamento (uso único, 10 min) e montar o comando que instala e conecta automaticamente.</div>
+       <div class="pc-row"><button type="button" class="toolbtn" id="pcStep2Sim">✅ Sim, preparar</button><button type="button" class="toolbtn" id="pcStep2Nao">❌ Não</button></div>
+       <div id="pcStep2Status" class="pc-hint"></div>
+      </div>
+      <div class="pc-card" id="pcStep3" style="margin:8px 0;display:none">
+       <div><strong>Passo 3 — Copiar e executar a instalação?</strong></div>
+       <div class="pc-hint">Copie o comando abaixo e cole no terminal do PC (ele baixa/instala/conecta sozinho). A execução só acontece quando você colar e pressionar Enter.</div>
+       <div class="pc-code" id="pcComandoTerminalAuto"></div>
+       <div class="pc-row">
+        <button type="button" class="toolbtn" id="pcStep3Copiar">📋 Sim, copiar comando</button>
+        <button type="button" class="toolbtn" id="pcStep3Nao">❌ Não</button>
+       </div>
+       <div id="pcStep3Status" class="pc-hint"></div>
+      </div>
      </div>
      <div id="pcPareamentoBox" style="display:none">
       <div class="pc-codigo" id="pcCodigoTexto">------</div>
@@ -845,32 +870,88 @@ async function carregarStatusPC(){
 }
 
 let pcUltimoComando='';
+const pcServidorPublico=()=> (API_BASE || location.origin).replace(/\/$/,'');
+async function pcBaixarAgenteArquivo(silencioso){
+  const r=await fetch(API_BASE+'/agente/download');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const blob=await r.blob();
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=u;a.download='agente_max.py';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),10000);
+  if(!silencioso) toast('agente_max.py baixado! Agora gere o código de pareamento.');
+}
+async function pcGerarCodigoInterno(){
+  if(!token()){toast('Entre na conta master primeiro (ícone 👤)');$('#loginWindow').classList.add('open');throw new Error('login necessário');}
+  const r=await fetch(API_BASE+'/agente/pareamento/codigo',{method:'POST',headers:authHeaders()});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(detalheErro(d,'HTTP '+r.status));
+  $('#pcCodigoTexto').textContent=d.codigo;
+  $('#pcCodigoValidade').textContent='Código válido por '+(d.validade||'10 minutos')+', de uso único.';
+  const srv=pcServidorPublico();
+  pcUltimoComando='python3 agente_max.py --parear '+d.codigo+' --servidor '+srv+' --instalar';
+  $('#pcComandoTerminal').textContent=pcUltimoComando;
+  $('#pcPareamentoBox').style.display='block';
+  return d;
+}
 $('#pcTopBtn').addEventListener('click',abrirJanelaPC);
 $('#pcRefreshBtn').addEventListener('click',()=>carregarStatusPC());
 $('#pcBaixarAgente').addEventListener('click',async ()=>{
-  try{
-    const r=await fetch(API_BASE+'/agente/download');
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const blob=await r.blob();
-    const u=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=u;a.download='agente_max.py';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),10000);
-    toast('agente_max.py baixado! Agora gere o código de pareamento.');
-  }catch(e){toast('Não consegui baixar o agente: '+e.message)}
+  try{ await pcBaixarAgenteArquivo(false); }
+  catch(e){toast('Não consegui baixar o agente: '+e.message)}
 });
 $('#pcGerarCodigo').addEventListener('click',async ()=>{
-  if(!token()){toast('Entre na conta master primeiro (ícone 👤)');$('#loginWindow').classList.add('open');return}
+  try{ await pcGerarCodigoInterno(); }
+  catch(e){toast('Erro ao gerar código: '+e.message)}
+});
+// Fluxo guiado (consentimento Sim/Não em cada etapa)
+$('#pcInstalarGuiado').addEventListener('click',()=>{
+  $('#pcFluxoGuiado').style.display='block';
+  $('#pcStep1').style.display='block';
+  $('#pcStep2').style.display='none';
+  $('#pcStep3').style.display='none';
+  $('#pcStep1Status').textContent='Aguardando sua confirmação...';
+  $('#pcStep2Status').textContent='';
+  $('#pcStep3Status').textContent='';
+});
+$('#pcStep1Nao').addEventListener('click',()=>{ $('#pcStep1Status').textContent='Ok, download cancelado. Você pode usar “Só baixar agente_max.py” quando quiser.'; });
+$('#pcStep1Sim').addEventListener('click',async ()=>{
+  const st=$('#pcStep1Status');
+  st.textContent='Baixando agente_max.py...';
   try{
-    const r=await fetch(API_BASE+'/agente/pareamento/codigo',{method:'POST',headers:authHeaders()});
-    const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(detalheErro(d,'HTTP '+r.status));
-    $('#pcCodigoTexto').textContent=d.codigo;
-    $('#pcCodigoValidade').textContent='Código válido por '+(d.validade||'10 minutos')+', de uso único.';
-    pcUltimoComando='python3 agente_max.py --parear '+d.codigo+' --instalar';
-    $('#pcComandoTerminal').textContent=pcUltimoComando;
-    $('#pcPareamentoBox').style.display='block';
-  }catch(e){toast('Erro ao gerar código: '+e.message)}
+    await pcBaixarAgenteArquivo(true);
+    st.textContent='✅ Arquivo baixado (agente_max.py). Próximo passo abaixo.';
+    $('#pcStep2').style.display='block';
+    $('#pcStep2Status').textContent='Aguardando sua confirmação...';
+  }catch(e){ st.textContent='❌ Não consegui baixar: '+e.message; }
+});
+$('#pcStep2Nao').addEventListener('click',()=>{ $('#pcStep2Status').textContent='Ok, parei aqui. Nenhum código foi gerado.'; });
+$('#pcStep2Sim').addEventListener('click',async ()=>{
+  const st=$('#pcStep2Status');
+  st.textContent='Gerando código e preparando instalação automática...';
+  try{
+    const d=await pcGerarCodigoInterno();
+    const srv=pcServidorPublico();
+    const cmd='mkdir -p ~/.max_agente && curl -fsSL -o ~/.max_agente/agente_max.py "'+srv+'/agente/download" && python3 ~/.max_agente/agente_max.py --parear '+d.codigo+' --servidor '+srv+' --instalar';
+    $('#pcComandoTerminalAuto').textContent=cmd;
+    pcUltimoComando=cmd;
+    $('#pcComandoTerminal').textContent=cmd;
+    st.textContent='✅ Código gerado ('+d.codigo+', válido por 10 min). Comando automático pronto abaixo.';
+    $('#pcStep3').style.display='block';
+    $('#pcStep3Status').textContent='Aguardando sua confirmação...';
+  }catch(e){ st.textContent='❌ Erro: '+e.message; }
+});
+$('#pcStep3Nao').addEventListener('click',()=>{ $('#pcStep3Status').textContent='Ok, não copiei nem executei nada. O comando fica aí se você quiser usar depois.'; });
+$('#pcStep3Copiar').addEventListener('click',async ()=>{
+  const cmd=($('#pcComandoTerminalAuto').textContent||'').trim();
+  if(!cmd){ $('#pcStep3Status').textContent='Nenhum comando pronto. Gere o código no passo 2.'; return; }
+  try{ await navigator.clipboard.writeText(cmd); $('#pcStep3Status').textContent='✅ Comando copiado. Agora cole no terminal do PC e pressione Enter para executar a instalação (o comando baixa/instala/conecta automaticamente).'; toast('Comando copiado!'); }
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=cmd;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');$('#pcStep3Status').textContent='✅ Comando copiado. Cole no terminal e pressione Enter para executar a instalação.';toast('Comando copiado!');}
+    catch(err){$('#pcStep3Status').textContent='❌ Não consegui copiar automaticamente. Selecione o comando acima e copie manualmente.';}
+    ta.remove();
+  }
 });
 $('#pcCopiarComando').addEventListener('click',async ()=>{
   if(!pcUltimoComando)return;
