@@ -69,6 +69,12 @@ label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;fle
 @media(max-width:520px){.topbar{gap:6px;right:8px;top:8px}.topbar .iconbtn{width:34px;height:34px;font-size:15px}.topbar .pill{display:none}}
 @media(prefers-reduced-motion:reduce){.orbit,.robot,.mic.active,.iconbtn.wake-on{animation:none!important}}
 @media(max-width:900px){.sidebar{width:72px}.sidebar .brand-copy,.sidebar .nav span:not(.ico),.sidebar .side-foot{display:none}.sidebar .nav button{justify-content:center}.workspace{left:90px}.chatwin{left:5%;right:5%;top:9%;bottom:145px}.robot{left:2%;width:145px;height:235px;opacity:.45}.holo{right:8%;top:20%;width:230px;opacity:.55}.composer{left:5%;right:5%;bottom:15px}.quick,.history{display:none}.status{left:50%;bottom:76px}.topbar{right:8px;top:8px}.login{left:5%;right:5%;width:auto;top:12%}}
+/* Etapa B: base para núcleo MAX INFINITY/OMEGA (canvas) */
+#holo{isolation:isolate}
+#holo canvas#maxCoreCanvas{pointer-events:none}
+#holo[data-visual-mode="OMEGA"] .globe{box-shadow:0 0 80px rgba(76,190,255,.28),0 0 160px rgba(0,120,255,.18),inset -25px -25px 40px rgba(0,0,0,.6),inset 20px 20px 30px rgba(155,234,255,.2)}
+#holo[data-visual-mode="INFINITY"] .globe{box-shadow:0 0 90px rgba(95,130,255,.35),0 0 170px rgba(175,105,255,.18),inset -25px -25px 40px rgba(0,0,0,.6),inset 20px 20px 30px rgba(120,233,255,.25)}
+.max-status-capsule{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;background:rgba(4,25,35,.75);border:1px solid #236c66;color:#74e6b0;font-weight:700;font-size:12px;letter-spacing:.3px}
 </style>
 
 <style>
@@ -128,8 +134,11 @@ label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;fle
   <div class="side-foot"><div id="userInfo">Não conectado</div><button class="toolbtn" id="collapseBtn">« Recolher menu</button><div>● Sistema online · v1.0</div></div>
  </aside>
  <main class="workspace">
-  <div class="topbar"><span class="pill"><i class="online-dot"></i><span id="connection">Online</span></span><button class="iconbtn" id="wakeTopBtn" title="Ativar/desativar o modo mãos livres 'Olá MAX'">🗣</button><button class="iconbtn" id="pcTopBtn" title="Meu PC (Ponte com o computador local)">🖥</button><button class="iconbtn" id="accountBtn" title="Conta MAX">👤</button><button class="iconbtn" id="settingsBtn" title="Personalizar">⚙</button><button class="iconbtn" id="toggleRobot" title="Mostrar/ocultar robô">◉</button><button class="iconbtn" id="toggleGlobe" title="Mostrar/ocultar globo">◎</button></div>
-  <div class="holo" id="holo"><div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="globe"></div></div>
+  <div class="topbar"><span class="pill"><i class="online-dot"></i><span id="connection">Online</span></span><span class="max-status-capsule" id="maxVisualStatus">● AGUARDANDO COMANDO</span><button class="iconbtn" id="wakeTopBtn" title="Ativar/desativar o modo mãos livres 'Olá MAX'">🗣</button><button class="iconbtn" id="pcTopBtn" title="Meu PC (Ponte com o computador local)">🖥</button><button class="iconbtn" id="accountBtn" title="Conta MAX">👤</button><button class="iconbtn" id="settingsBtn" title="Personalizar">⚙</button><button class="iconbtn" id="toggleRobot" title="Mostrar/ocultar robô">◉</button><button class="iconbtn" id="toggleGlobe" title="Mostrar/ocultar globo">◎</button></div>
+  <div class="holo" id="holo" data-visual-mode="INFINITY">
+   <canvas id="maxCoreCanvas" width="520" height="520" aria-label="Núcleo visual MAX" style="position:absolute;inset:0;width:100%;height:100%;z-index:2"></canvas>
+   <div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="globe"></div>
+  </div>
   <div class="robot" id="robot" aria-label="Robô assistente MAX">
    <svg viewBox="0 0 240 380" role="img" aria-label="Robô branco e azul">
     <defs><linearGradient id="armor" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#a9c7e4"/><stop offset="1" stop-color="#527aab"/></linearGradient><linearGradient id="dark" x1="0" x2="1"><stop stop-color="#172b4b"/><stop offset="1" stop-color="#020817"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
@@ -210,6 +219,13 @@ label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;fle
    <div class="voice-info" id="voiceEngineInfo" style="white-space:pre-line">Motores de voz: detectando…</div>
    <label>Estilo de resposta <select id="styleSelect"><option>Equilibrado</option><option>Objetivo</option><option>Detalhado</option><option>Criativo</option></select></label>
    <label>Tema <select id="themeSelect"><option>Azul neon</option><option>Roxo cósmico</option><option>Verde holográfico</option></select></label>
+   <label>Visual do núcleo <select id="visualModeSelect"><option value="INFINITY">MAX INFINITY (cósmico)</option><option value="OMEGA">MAX OMEGA (planetário)</option></select></label>
+   <div class="pc-row" style="margin-top:8px;flex-wrap:wrap">
+    <button type="button" class="toolbtn" id="showChatPanel">Mostrar Chat</button>
+    <button type="button" class="toolbtn" id="showHistoryPanel">Mostrar Histórico</button>
+    <button type="button" class="toolbtn" id="showQuickPanel">Mostrar Ações rápidas</button>
+    <button type="button" class="toolbtn" id="resetPanels">Restaurar painéis</button>
+   </div>
    <button class="toolbtn" id="saveSettings">✓ Aplicar preferências</button>
   </div></section>
   <section class="float-window login" id="loginWindow"><header class="window-head"><span>👤 Conta MAX</span><button class="close">×</button></header><div class="window-body">
@@ -293,6 +309,27 @@ label input[type="checkbox"]{accent-color:var(--cyan);width:16px;height:16px;fle
 <script>
 const $=s=>document.querySelector(s);
 const chatBody=$('#chatBody'), message=$('#message'), statusEl=$('#status');
+// Etapa B: base de estado visual (INFINITY/OMEGA) - renderer completo na Etapa C
+window.MAXVisual = window.MAXVisual || {
+  mode: localStorage.getItem('max_visual_mode') || 'INFINITY',
+  state: 'STANDBY',
+  setMode(mode){
+    this.mode = (mode === 'OMEGA') ? 'OMEGA' : 'INFINITY';
+    localStorage.setItem('max_visual_mode', this.mode);
+    const holo = document.getElementById('holo');
+    if(holo) holo.dataset.visualMode = this.mode;
+    const sel = document.getElementById('visualModeSelect');
+    if(sel && sel.value !== this.mode) sel.value = this.mode;
+  },
+  setState(state){
+    const allowed = ['STANDBY','LISTENING','PROCESSING','SPEAKING','ERROR'];
+    this.state = allowed.includes(state) ? state : 'STANDBY';
+    const labels = {STANDBY:'● AGUARDANDO COMANDO',LISTENING:'● ESCUTANDO',PROCESSING:'● PROCESSANDO',SPEAKING:'● RESPONDENDO',ERROR:'● ERRO / SEM CONEXÃO'};
+    const colors = {STANDBY:'#74e6b0',LISTENING:'#55cfff',PROCESSING:'#ffb45f',SPEAKING:'#d39aff',ERROR:'#ff8f8f'};
+    const el = document.getElementById('maxVisualStatus');
+    if(el){ el.textContent = labels[this.state]; el.style.color = colors[this.state]; el.style.borderColor = 'rgba(255,255,255,.15)'; }
+  }
+};
 // No Render o site e a API têm a mesma origem (API_BASE vazia).
 // No desenvolvimento local (frontend na porta 5500), a API fica na porta 8000.
 const API_BASE=(()=>{
@@ -310,7 +347,19 @@ let prefs=Object.assign({},PREFS_PADRAO);
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('max_ui_prefs')||'{}'))}catch(e){}
 function token(){return localStorage.getItem('max_token')||localStorage.getItem('max_master_token')||''}
 function authHeaders(){const h={};const t=token();if(t)h['Authorization']='Bearer '+t;return h}
-function status(t){statusEl.textContent='● '+t}
+function status(t){
+  statusEl.textContent='● '+t;
+  try{
+    if(window.MAXVisual){
+      const s=String(t||'').toLowerCase();
+      if(s.includes('ouvindo')) MAXVisual.setState('LISTENING');
+      else if(s.includes('processando')||s.includes('analisando')) MAXVisual.setState('PROCESSING');
+      else if(s.includes('falando')||s.includes('respondendo')) MAXVisual.setState('SPEAKING');
+      else if(s.includes('falha')||s.includes('erro')||s.includes('offline')) MAXVisual.setState('ERROR');
+      else if(s.includes('pronta')||s.includes('aguardando')||s.includes('mãos livres')||s.includes('maos livres')||s.includes('cancelado')||s.includes('concluído')||s.includes('concluido')) MAXVisual.setState('STANDBY');
+    }
+  }catch(e){}
+}
 function addMessage(role,text){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2600)}
 function setRobotState(s){const r=$('#robot');r.classList.remove('talking','listening');const m=$('#motionCheck');if(m&&m.checked&&s)r.classList.add(s)}
@@ -998,7 +1047,7 @@ async function send(text){
     if(lastLocation)toSend=text+'\n[Localização atual do usuário: latitude '+lastLocation.lat+', longitude '+lastLocation.lon+']';
   }
   addMessage('user',text);updateHistory(text);message.value='';
-  status('Processando sua mensagem');setRobotState('talking');
+  status('Processando sua mensagem');setRobotState('talking');try{window.MAXVisual&&MAXVisual.setState('PROCESSING')}catch(e){}
   const thinking=addMessage('assistant','Analisando sua solicitação…');
   try{
     const body=new URLSearchParams();body.set('mensagem',toSend);
@@ -1006,7 +1055,7 @@ async function send(text){
     const data=await res.json().catch(()=>({}));
     if(res.status===401||res.status===403){
       thinking.textContent='Para conversar com a MAX, entre na sua conta (ícone 👤 no topo) ou crie uma conta e tente novamente.';
-      status('Aguardando login');setRobotState('');$('#loginWindow').classList.add('open');
+      status('Aguardando login');setRobotState('');$('#loginWindow').classList.add('open');try{window.MAXVisual&&MAXVisual.setState('STANDBY')}catch(e){}
       toast('Entre na Conta MAX para continuar');
       return;
     }
@@ -1019,10 +1068,11 @@ async function send(text){
     if(data.autorizacao&&data.autorizacao.token){
       renderAutorizacaoCard(data.autorizacao);
     }
-    speak(reply).then(()=>{try{Voice.afterReply()}catch(e){}}).catch(()=>{});
+    try{window.MAXVisual&&MAXVisual.setState('SPEAKING')}catch(e){}
+    speak(reply).then(()=>{try{window.MAXVisual&&MAXVisual.setState('STANDBY')}catch(e){} try{Voice.afterReply()}catch(e){}}).catch(()=>{try{window.MAXVisual&&MAXVisual.setState('STANDBY')}catch(e){}});
   }catch(e){
     thinking.textContent='Não consegui conectar ao backend da MAX. Verifique a conexão e tente novamente. ('+e.message+')';
-    status('Falha na conexão');setRobotState('');
+    status('Falha na conexão');setRobotState('');try{window.MAXVisual&&MAXVisual.setState('ERROR')}catch(e){}
   }finally{
     busy=false;chatBody.scrollTop=chatBody.scrollHeight;
   }
@@ -1141,7 +1191,7 @@ const Voice={
     this.cmdRec=rec;this.cmdAtivo=true;listenError=false;isListening=true;
     let final='';
     $('#micBtn').classList.add('active');
-    status('Ouvindo você…');setRobotState('listening');startVoiceVisual('user');
+    status('Ouvindo você…');setRobotState('listening');startVoiceVisual('user');try{window.MAXVisual&&MAXVisual.setState('LISTENING')}catch(e){}
     rec.onstart=()=>{this.permissaoMic='granted'};
     rec.onresult=e=>{
       let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;
@@ -1492,6 +1542,255 @@ async function testarSom(){
 }
 $('#testAudioBtn').addEventListener('click',()=>{testarSom()});
 
+const visualModeSelect=$('#visualModeSelect');
+if(visualModeSelect){
+  visualModeSelect.value = window.MAXVisual.mode || 'INFINITY';
+  visualModeSelect.addEventListener('change', ()=> window.MAXVisual.setMode(visualModeSelect.value));
+}
+window.MAXVisual.setMode(window.MAXVisual.mode || 'INFINITY');
+window.MAXVisual.setState('STANDBY');
+
+/* Etapa C: renderer Canvas do núcleo MAX (8 anéis independentes, INFINITY/OMEGA) */
+(function initMaxCoreRenderer(){
+  const canvas = document.getElementById('maxCoreCanvas');
+  const holo = document.getElementById('holo');
+  if(!canvas || !holo) return;
+  const ctx = canvas.getContext('2d');
+  if(!ctx) return;
+
+  const PROFILES = {
+    INFINITY: {
+      name:'INFINITY',
+      bgA:'#040814', bgB:'#0b1e3d',
+      globe:['#78e8ff','#1a8fff','#0a3f95','#020b24'],
+      rim:'rgba(120,230,255,.85)',
+      platform:'rgba(45,180,255,',
+      particles:{count:46, speed:0.18, alpha:0.55, color:'120,220,255'},
+      ringBase:{line:1.9, glow:8},
+      rings:[
+        {tilt:8,   rx:1.18, ry:0.42, speed:0.55, dir: 1, phase:0.00, line:2.0, glow:9,  color:'#23BEFF'},
+        {tilt:28,  rx:1.36, ry:0.52, speed:0.72, dir:-1, phase:0.60, line:1.8, glow:8,  color:'#4682FF'},
+        {tilt:52,  rx:1.54, ry:0.62, speed:0.48, dir: 1, phase:1.10, line:2.2, glow:10, color:'#FF914B'},
+        {tilt:74,  rx:1.72, ry:0.48, speed:0.84, dir:-1, phase:1.70, line:1.7, glow:8,  color:'#6DEBFF'},
+        {tilt:96,  rx:1.30, ry:0.70, speed:0.63, dir: 1, phase:2.20, line:2.1, glow:10, color:'#AF69FF'},
+        {tilt:118, rx:1.62, ry:0.56, speed:0.92, dir:-1, phase:2.80, line:1.8, glow:9,  color:'#FFBE6E'},
+        {tilt:140, rx:1.46, ry:0.40, speed:0.57, dir: 1, phase:3.30, line:1.9, glow:8,  color:'#3291FF'},
+        {tilt:162, rx:1.82, ry:0.66, speed:0.77, dir:-1, phase:3.90, line:2.0, glow:10, color:'#8AE9FF'}
+      ]
+    },
+    OMEGA: {
+      name:'OMEGA',
+      bgA:'#020915', bgB:'#06213f',
+      globe:['#c9f4ff','#4fb7e8','#1f5f9f','#04142d'],
+      rim:'rgba(155,234,255,.80)',
+      platform:'rgba(120,220,255,',
+      particles:{count:28, speed:0.10, alpha:0.35, color:'180,235,255'},
+      ringBase:{line:1.4, glow:6},
+      rings:[
+        {tilt:12,  rx:1.22, ry:0.44, speed:0.32, dir: 1, phase:0.10, line:1.4, glow:6, color:'#9BEAFF'},
+        {tilt:34,  rx:1.40, ry:0.54, speed:0.38, dir:-1, phase:0.70, line:1.2, glow:5, color:'#55B8FF'},
+        {tilt:58,  rx:1.58, ry:0.46, speed:0.28, dir: 1, phase:1.30, line:1.5, glow:6, color:'#D7F5FF'},
+        {tilt:82,  rx:1.74, ry:0.60, speed:0.42, dir:-1, phase:1.90, line:1.1, glow:5, color:'#23C3EB'},
+        {tilt:104, rx:1.32, ry:0.68, speed:0.30, dir: 1, phase:2.40, line:1.3, glow:6, color:'#87AFFF'},
+        {tilt:126, rx:1.64, ry:0.52, speed:0.36, dir:-1, phase:2.90, line:1.2, glow:5, color:'#D7F5FF'},
+        {tilt:148, rx:1.48, ry:0.40, speed:0.26, dir: 1, phase:3.50, line:1.4, glow:6, color:'#417DEB'},
+        {tilt:170, rx:1.84, ry:0.64, speed:0.34, dir:-1, phase:4.00, line:1.3, glow:6, color:'#9BF5FF'}
+      ]
+    }
+  };
+
+  function hexToRgb(hex){
+    const h = hex.replace('#','');
+    const full = h.length===3 ? h.split('').map(c=>c+c).join('') : h;
+    const n = parseInt(full,16);
+    return {r:(n>>16)&255,g:(n>>8)&255,b:n&255};
+  }
+  function rgba(hex,a){
+    const {r,g,b}=hexToRgb(hex); return `rgba(${r},${g},${b},${a})`;
+  }
+  function stateSpeedMult(state){
+    if(state==='LISTENING') return 1.8;
+    if(state==='PROCESSING') return 3.2;
+    if(state==='SPEAKING') return 2.1;
+    if(state==='ERROR') return 0.6;
+    return 1.0; // STANDBY
+  }
+  function stateColor(profile, ring, state, idx){
+    if(state==='LISTENING') return '#45D8FF';
+    if(state==='PROCESSING') return (idx%2===0 ? '#FFB45F' : ring.color);
+    if(state==='SPEAKING') return (idx%2===0 ? '#D39AFF' : '#8DEBFF');
+    if(state==='ERROR') return (idx%2===0 ? '#FF8F6B' : '#FFCC88');
+    return ring.color;
+  }
+
+  const particles = [];
+  function resetParticles(){
+    particles.length = 0;
+    const p = (PROFILES[(window.MAXVisual&&MAXVisual.mode)||'INFINITY']||PROFILES.INFINITY).particles;
+    for(let i=0;i<p.count;i++){
+      particles.push({a:Math.random()*Math.PI*2, r:0.55+Math.random()*0.95, s:0.2+Math.random()*0.8, z:Math.random()});
+    }
+  }
+  resetParticles();
+
+  let last = performance.now();
+  let t = 0;
+
+  function resize(){
+    const r = holo.getBoundingClientRect();
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    const w = Math.max(220, Math.floor(r.width * dpr));
+    const h = Math.max(220, Math.floor(r.height * dpr));
+    if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+  }
+
+  function draw(now){
+    requestAnimationFrame(draw);
+    resize();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const mode = (window.MAXVisual && MAXVisual.mode) === 'OMEGA' ? 'OMEGA' : 'INFINITY';
+    const state = (window.MAXVisual && MAXVisual.state) || 'STANDBY';
+    const profile = PROFILES[mode];
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+
+    const cx = w/2, cy = h*0.48;
+    const radius = Math.min(w,h) * 0.21;
+    const speedMult = stateSpeedMult(state);
+    t += dt * speedMult;
+
+    // platform
+    const platformY = cy + radius*1.65;
+    for(let i=0;i<5;i++){
+      const rx = radius*(1.35+i*0.25);
+      const ry = radius*(0.18+i*0.04);
+      const alpha = Math.max(0.06, 0.22 - i*0.03);
+      ctx.beginPath();
+      ctx.strokeStyle = profile.platform + alpha + ')';
+      ctx.lineWidth = Math.max(1, w*0.0015);
+      ctx.ellipse(cx, platformY, rx, ry, 0, 0, Math.PI*2);
+      ctx.stroke();
+    }
+
+    // rings (8 independentes)
+    for(let i=0;i<profile.rings.length;i++){
+      const ring = profile.rings[i];
+      const ang = t * ring.speed * ring.dir + ring.phase;
+      const tilt = (ring.tilt * Math.PI/180) + Math.sin(t*0.25 + i)*0.03;
+      const rx = radius * ring.rx;
+      const ry = radius * ring.ry;
+      const col = stateColor(profile, ring, state, i);
+      ctx.save();
+      ctx.translate(cx,cy);
+      ctx.rotate(tilt);
+      // glow
+      ctx.beginPath();
+      ctx.strokeStyle = rgba(col, 0.16);
+      ctx.lineWidth = ring.glow;
+      ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
+      ctx.stroke();
+      // main line
+      ctx.beginPath();
+      ctx.strokeStyle = rgba(col, state==='STANDBY'?0.55:0.82);
+      ctx.lineWidth = ring.line;
+      ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
+      ctx.stroke();
+      // moving node
+      const px = Math.cos(ang) * rx;
+      const py = Math.sin(ang) * ry;
+      const g = ctx.createRadialGradient(px,py,0,px,py,Math.max(6, radius*0.08));
+      g.addColorStop(0, rgba(col,0.95));
+      g.addColorStop(1, rgba(col,0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px,py,Math.max(6,radius*0.08),0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = rgba('#FFFFFF',0.85);
+      ctx.beginPath();
+      ctx.arc(px,py,Math.max(1.5,radius*0.015),0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // particles
+    const pcfg = profile.particles;
+    if(particles.length !== pcfg.count) resetParticles();
+    for(let i=0;i<particles.length;i++){
+      const p = particles[i];
+      p.a += dt * pcfg.speed * p.s * (state==='PROCESSING'?2.2:1);
+      const pr = radius * (1.0 + p.r*0.95);
+      const px = cx + Math.cos(p.a) * pr;
+      const py = cy + Math.sin(p.a*1.2) * pr * 0.42;
+      const alpha = pcfg.alpha * (0.4 + 0.6*Math.sin(t*1.5 + i));
+      ctx.fillStyle = `rgba(${pcfg.color},${Math.max(0,alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px,py, Math.max(0.8, radius*0.012*p.s), 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // globe glow
+    const glow = ctx.createRadialGradient(cx,cy,radius*0.2,cx,cy,radius*1.7);
+    glow.addColorStop(0, mode==='OMEGA' ? 'rgba(70,200,255,0.25)' : 'rgba(80,140,255,0.28)');
+    glow.addColorStop(0.55, 'rgba(0,100,220,0.10)');
+    glow.addColorStop(1, 'rgba(0,60,140,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx,cy,radius*1.7,0,Math.PI*2); ctx.fill();
+
+    // globe body
+    const sphere = ctx.createRadialGradient(cx-radius*0.35, cy-radius*0.42, radius*0.2, cx, cy, radius*1.2);
+    sphere.addColorStop(0, profile.globe[0]);
+    sphere.addColorStop(0.35, profile.globe[1]);
+    sphere.addColorStop(0.78, profile.globe[2]);
+    sphere.addColorStop(1, profile.globe[3]);
+    ctx.fillStyle = sphere;
+    ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.fill();
+
+    // clip globe for grid/continents
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.clip();
+    ctx.strokeStyle = mode==='OMEGA' ? 'rgba(150,235,255,0.20)' : 'rgba(110,225,255,0.18)';
+    ctx.lineWidth = Math.max(1, radius*0.015);
+    for(let j=-2;j<=2;j++){
+      const yy = cy + j*radius*0.30;
+      ctx.beginPath(); ctx.ellipse(cx, yy, radius*0.95, radius*0.18, 0, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(cx, cy, radius*0.42, radius*0.98, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy, radius*0.75, radius*0.98, 0, 0, Math.PI*2); ctx.stroke();
+    // abstract continents
+    ctx.fillStyle = mode==='OMEGA' ? 'rgba(120,220,200,0.20)' : 'rgba(70,205,150,0.22)';
+    const blobs = [
+      [-0.35,-0.35,0.28,0.45],[ -0.05,-0.02,0.22,0.40],[0.22,-0.38,0.24,0.18],[0.28,0.18,0.20,0.30]
+    ];
+    for(const b of blobs){ ctx.beginPath(); ctx.ellipse(cx+b[0]*radius, cy+b[1]*radius, radius*b[2], radius*b[3], 0, 0, Math.PI*2); ctx.fill(); }
+    ctx.restore();
+
+    // rim
+    ctx.strokeStyle = profile.rim;
+    ctx.lineWidth = Math.max(1.5, radius*0.02);
+    ctx.beginPath(); ctx.arc(cx,cy,radius,0,Math.PI*2); ctx.stroke();
+
+    // subtle pulse
+    const pulse = 1 + Math.sin(t*1.2) * (state==='STANDBY'?0.01:0.02);
+    ctx.strokeStyle = rgba('#9BEAFF', 0.08);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx,cy,radius*1.05*pulse,0,Math.PI*2); ctx.stroke();
+
+    // hide old CSS fallback once canvas is drawing
+    holo.querySelectorAll('.orbit,.globe').forEach(el=>{ if(el.style.display!=='none') el.style.display='none'; });
+  }
+
+  // react to mode change (reset particles on profile switch)
+  let lastMode = (window.MAXVisual&&MAXVisual.mode)||'INFINITY';
+  setInterval(()=>{
+    const m = (window.MAXVisual&&MAXVisual.mode)||'INFINITY';
+    if(m !== lastMode){ lastMode = m; resetParticles(); }
+  }, 300);
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+})();
 $('#saveSettings').addEventListener('click',async ()=>{
   prefs=lerPrefs();
   localStorage.setItem('max_ui_prefs',JSON.stringify(prefs));
@@ -1560,14 +1859,86 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
   else if(v!=='Início'&&v!=='Chat'){message.value='Quero abrir a área de '+v+'.';message.focus()}
 }));
 // Drag floating windows by their title bars; CSS resize handle remains available.
+/* Etapa D: painéis flutuantes (limites, persistência, restaurar) */
+const PANEL_KEY='max_panel_layout_v1';
+function panelDefault(id){
+  const W = window.innerWidth, H = window.innerHeight;
+  const map = {
+    chatWindow:{left:Math.max(12,W*0.28), top:Math.max(90,H*0.20), width:Math.min(720,W*0.44), height:Math.min(520,H*0.52)},
+    quickWindow:{left:Math.max(12,W-320), top:90, width:280, height:240},
+    historyWindow:{left:Math.max(12,W-320), top:350, width:280, height:260},
+    settingsWindow:{left:Math.max(12,W/2-220), top:Math.max(60,H*0.12), width:440, height:Math.min(520,H*0.72)},
+    loginWindow:{left:Math.max(12,W/2-190), top:Math.max(60,H*0.14), width:380, height:420},
+    pcWindow:{left:Math.max(12,W/2-360), top:Math.max(40,H*0.06), width:Math.min(760,W-24), height:Math.min(760,H*0.86)},
+  };
+  return map[id] || {left:20,top:90,width:320,height:260};
+}
+function clampPanel(win){
+  const W = window.innerWidth, H = window.innerHeight;
+  const r = win.getBoundingClientRect();
+  const w = Math.min(r.width || 280, W-12);
+  const h = Math.min(r.height || 160, H-12);
+  let left = r.left, top = r.top;
+  if(left < 6) left = 6;
+  if(top < 6) top = 6;
+  if(left + w > W-6) left = Math.max(6, W - w - 6);
+  if(top + h > H-6) top = Math.max(6, H - h - 6);
+  win.style.left = left+'px';
+  win.style.top = top+'px';
+  win.style.right = 'auto';
+  win.style.bottom = 'auto';
+  win.style.width = w+'px';
+  win.style.height = h+'px';
+}
+function savePanels(){
+  const data={};
+  document.querySelectorAll('.float-window[id]').forEach(win=>{
+    const r=win.getBoundingClientRect();
+    data[win.id]={left:r.left, top:r.top, width:r.width, height:r.height, hidden:win.classList.contains('hidden-panel'), open:win.classList.contains('open')};
+  });
+  try{localStorage.setItem(PANEL_KEY, JSON.stringify(data));}catch(e){}
+}
+function applyPanelState(win, st){
+  if(!st) return;
+  if(typeof st.left==='number'){win.style.left=st.left+'px';win.style.right='auto';}
+  if(typeof st.top==='number'){win.style.top=st.top+'px';win.style.bottom='auto';}
+  if(typeof st.width==='number') win.style.width=st.width+'px';
+  if(typeof st.height==='number') win.style.height=st.height+'px';
+  clampPanel(win);
+}
+function restorePanels(reset){
+  let data={};
+  if(!reset){ try{ data=JSON.parse(localStorage.getItem(PANEL_KEY)||'{}')||{}; }catch(e){ data={}; } }
+  document.querySelectorAll('.float-window[id]').forEach(win=>{
+    const id=win.id;
+    const st = reset ? panelDefault(id) : data[id];
+    if(st) applyPanelState(win, st);
+    if(reset){
+      if(id==='chatWindow') win.classList.remove('hidden-panel');
+      // don't force open auth/settings/pc
+    }
+  });
+  if(reset) savePanels();
+}
 document.querySelectorAll('.float-window').forEach(win=>{
   const head=win.querySelector('.window-head');if(!head)return;
   let drag=null;
-  head.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;drag={x:e.clientX-win.offsetLeft,y:e.clientY-win.offsetTop};head.setPointerCapture(e.pointerId)});
-  head.addEventListener('pointermove',e=>{if(!drag)return;win.style.left=Math.max(0,e.clientX-drag.x)+'px';win.style.top=Math.max(0,e.clientY-drag.y)+'px';win.style.right='auto';win.style.bottom='auto'});
-  head.addEventListener('pointerup',()=>drag=null);
-  head.addEventListener('pointercancel',()=>drag=null);
+  head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX-win.offsetLeft,y:e.clientY-win.offsetTop};head.setPointerCapture(e.pointerId)});
+  head.addEventListener('pointermove',e=>{if(!drag)return;win.style.left=Math.max(6,e.clientX-drag.x)+'px';win.style.top=Math.max(6,e.clientY-drag.y)+'px';win.style.right='auto';win.style.bottom='auto';});
+  head.addEventListener('pointerup',()=>{ if(drag){ drag=null; clampPanel(win); savePanels(); } });
+  head.addEventListener('pointercancel',()=>{ drag=null; });
+  // persist resize (CSS resize handle)
+  win.addEventListener('pointerup',()=>{ clampPanel(win); savePanels(); });
 });
+window.addEventListener('resize',()=>{ document.querySelectorAll('.float-window[id]').forEach(clampPanel); savePanels(); });
+restorePanels(false);
+const _showPanel=id=>{ const w=document.getElementById(id); if(!w) return; w.classList.remove('hidden-panel'); if(id==='loginWindow'||id==='settingsWindow'||id==='pcWindow') w.classList.add('open'); clampPanel(w); w.style.zIndex=30; savePanels(); };
+var _el;
+(_el=document.getElementById('showChatPanel'))&&_el.addEventListener('click',function(){_showPanel('chatWindow');});
+(_el=document.getElementById('showHistoryPanel'))&&_el.addEventListener('click',function(){_showPanel('historyWindow');});
+(_el=document.getElementById('showQuickPanel'))&&_el.addEventListener('click',function(){_showPanel('quickWindow');});
+(_el=document.getElementById('resetPanels'))&&_el.addEventListener('click',function(){ restorePanels(true); toast('Painéis restaurados.'); });
+document.addEventListener('click',(e)=>{ if(e.target.closest('.close')||e.target.closest('.minimize')||e.target.closest('.nav button')||e.target.closest('#pcTopBtn')||e.target.closest('#settingsBtn')||e.target.closest('#accountBtn')) setTimeout(savePanels,50); }, true);
 /* ----- Inicialização ----- */
 function checarSaude(){
   fetch(API_BASE+'/health')
